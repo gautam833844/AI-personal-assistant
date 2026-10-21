@@ -8,4 +8,5 @@ export interface Reminder {
   time: string;
   completed: boolean;
   createdAt: string;
+  notificationId?: string;
 }

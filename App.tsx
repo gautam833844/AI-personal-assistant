@@ -32,6 +32,11 @@ import {
   loadProfile,
   saveProfile,
 } from './src/services/storageService';
+import {
+  initNotifications,
+  scheduleReminderNotification,
+  cancelReminderNotification,
+} from './src/services/notificationService';
 import { COLORS, SPACING } from './src/constants/theme';
 
 export default function App() {
@@ -54,6 +59,10 @@ export default function App() {
 
     async function initializeAppStorage() {
       try {
+        initNotifications().catch((err) => {
+          console.warn('[App] Failed to initialize notifications:', err);
+        });
+
         const [savedTasks, savedPlans, savedNotes, savedReminders, savedProfile] = await Promise.all([
           loadTasks(),
           loadPlans(),
@@ -282,7 +291,7 @@ export default function App() {
   };
 
   // --- Reminders Handlers ---
-  const handleSaveReminder = (
+  const handleSaveReminder = async (
     data: {
       title: string;
       dateCategory: ReminderDateCategory;
@@ -291,38 +300,100 @@ export default function App() {
     },
     existingReminderId?: string
   ) => {
-    setReminders((prev) => {
-      let updated: Reminder[];
-      if (existingReminderId) {
-        updated = prev.map((r) =>
-          r.id === existingReminderId
-            ? {
-                ...r,
-                title: data.title,
-                dateCategory: data.dateCategory,
-                dateLabel: data.dateLabel,
-                time: data.time,
-              }
-            : r
+    if (existingReminderId) {
+      // EDIT:
+      // Cancel the old notification if notificationId exists.
+      const existing = reminders.find((r) => r.id === existingReminderId);
+      if (existing?.notificationId) {
+        cancelReminderNotification(existing.notificationId).catch((err) =>
+          console.warn('[App] Error cancelling previous notification:', err)
         );
-      } else {
-        const newReminder: Reminder = {
-          id: `rem_${Date.now()}`,
-          title: data.title,
-          dateCategory: data.dateCategory,
-          dateLabel: data.dateLabel,
-          time: data.time,
-          completed: false,
-          createdAt: 'Today',
-        };
-        updated = [newReminder, ...prev];
       }
-      saveReminders(updated);
-      return updated;
-    });
+
+      const updatedBase: Reminder = {
+        id: existingReminderId,
+        title: data.title,
+        dateCategory: data.dateCategory,
+        dateLabel: data.dateLabel,
+        time: data.time,
+        completed: existing ? existing.completed : false,
+        createdAt: existing ? existing.createdAt : 'Today',
+        notificationId: undefined,
+      };
+
+      // Schedule the updated reminder if not completed
+      let newNotificationId: string | undefined;
+      if (!updatedBase.completed) {
+        try {
+          const scheduledId = await scheduleReminderNotification(updatedBase);
+          if (scheduledId) {
+            newNotificationId = scheduledId;
+          }
+        } catch (err) {
+          console.warn('[App] Error scheduling updated reminder notification:', err);
+        }
+      }
+
+      const finalUpdatedItem: Reminder = {
+        ...updatedBase,
+        notificationId: newNotificationId,
+      };
+
+      setReminders((prev) => {
+        const updated = prev.map((r) =>
+          r.id === existingReminderId ? finalUpdatedItem : r
+        );
+        saveReminders(updated);
+        return updated;
+      });
+    } else {
+      // CREATE:
+      // Save reminder, schedule its notification, store returned notificationId.
+      const newReminderId = `rem_${Date.now()}`;
+      const newReminderBase: Reminder = {
+        id: newReminderId,
+        title: data.title,
+        dateCategory: data.dateCategory,
+        dateLabel: data.dateLabel,
+        time: data.time,
+        completed: false,
+        createdAt: 'Today',
+      };
+
+      let newNotificationId: string | undefined;
+      try {
+        const scheduledId = await scheduleReminderNotification(newReminderBase);
+        if (scheduledId) {
+          newNotificationId = scheduledId;
+        }
+      } catch (err) {
+        console.warn('[App] Error scheduling new reminder notification:', err);
+      }
+
+      const finalNewReminder: Reminder = {
+        ...newReminderBase,
+        notificationId: newNotificationId,
+      };
+
+      setReminders((prev) => {
+        const updated = [finalNewReminder, ...prev];
+        saveReminders(updated);
+        return updated;
+      });
+    }
   };
 
   const handleDeleteReminder = (id: string) => {
+    // DELETE:
+    // Cancel the reminder's notification if notificationId exists.
+    // Remove the reminder from AsyncStorage.
+    const existing = reminders.find((r) => r.id === id);
+    if (existing?.notificationId) {
+      cancelReminderNotification(existing.notificationId).catch((err) =>
+        console.warn('[App] Error cancelling reminder notification on delete:', err)
+      );
+    }
+
     setReminders((prev) => {
       const updated = prev.filter((r) => r.id !== id);
       saveReminders(updated);
@@ -330,19 +401,59 @@ export default function App() {
     });
   };
 
-  const handleToggleCompleteReminder = (id: string) => {
-    setReminders((prev) => {
-      const updated = prev.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              completed: !r.completed,
-            }
-          : r
-      );
-      saveReminders(updated);
-      return updated;
-    });
+  const handleToggleCompleteReminder = async (id: string) => {
+    // COMPLETE:
+    // - Cancel its scheduled notification.
+    // - When uncompleted again, schedule a new notification and store its notificationId.
+    const existing = reminders.find((r) => r.id === id);
+    if (!existing) return;
+
+    const willBeCompleted = !existing.completed;
+
+    if (willBeCompleted) {
+      if (existing.notificationId) {
+        cancelReminderNotification(existing.notificationId).catch((err) =>
+          console.warn('[App] Error cancelling notification on complete:', err)
+        );
+      }
+
+      setReminders((prev) => {
+        const updated = prev.map((r) =>
+          r.id === id
+            ? { ...r, completed: true, notificationId: undefined }
+            : r
+        );
+        saveReminders(updated);
+        return updated;
+      });
+    } else {
+      let newNotificationId: string | undefined;
+      try {
+        const scheduledId = await scheduleReminderNotification({
+          ...existing,
+          completed: false,
+        });
+        if (scheduledId) {
+          newNotificationId = scheduledId;
+        }
+      } catch (err) {
+        console.warn('[App] Error scheduling notification on uncomplete:', err);
+      }
+
+      setReminders((prev) => {
+        const updated = prev.map((r) =>
+          r.id === id
+            ? {
+                ...r,
+                completed: false,
+                notificationId: newNotificationId,
+              }
+            : r
+        );
+        saveReminders(updated);
+        return updated;
+      });
+    }
   };
 
   // --- Profile Handler ---
