@@ -10,7 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { PriorityType, TaskDateCategory, Task } from '../types/task';
+import { PriorityType, TaskDateCategory, Task, RecurrenceInterval } from '../types/task';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
 
 interface AddTaskModalProps {
@@ -18,6 +18,14 @@ interface AddTaskModalProps {
   onClose: () => void;
   onAddTask: (task: Omit<Task, 'id' | 'completed'>) => void;
 }
+
+const COMMON_TAGS = ['#college', '#bills', '#work', '#personal'];
+const RECURRENCE_OPTIONS: { id: RecurrenceInterval; label: string }[] = [
+  { id: 'none', label: 'One-off' },
+  { id: 'daily', label: 'Daily' },
+  { id: 'weekly', label: 'Weekly' },
+  { id: 'monthly', label: 'Monthly' },
+];
 
 export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   visible,
@@ -28,9 +36,20 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   const [dateCategory, setDateCategory] = useState<TaskDateCategory>('today');
   const [time, setTime] = useState('');
   const [priority, setPriority] = useState<PriorityType>('normal');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [recurrence, setRecurrence] = useState<RecurrenceInterval>('none');
+  const [amountStr, setAmountStr] = useState('');
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
 
   const handleSave = () => {
     if (!title.trim()) return;
+
+    const parsedAmount = parseFloat(amountStr);
 
     onAddTask({
       title: title.trim(),
@@ -38,6 +57,9 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
       dateLabel: dateCategory === 'today' ? 'Today' : 'Tomorrow',
       time: time.trim() ? time.trim() : undefined,
       priority,
+      tags: selectedTags.length > 0 ? selectedTags : undefined,
+      recurrence: recurrence !== 'none' ? recurrence : undefined,
+      amount: !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount : undefined,
     });
 
     // Reset fields
@@ -45,12 +67,18 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     setDateCategory('today');
     setTime('');
     setPriority('normal');
+    setSelectedTags([]);
+    setRecurrence('none');
+    setAmountStr('');
     onClose();
   };
 
   const handleCancel = () => {
     setTitle('');
     setTime('');
+    setSelectedTags([]);
+    setRecurrence('none');
+    setAmountStr('');
     onClose();
   };
 
@@ -166,6 +194,73 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                     })}
                   </View>
                 </View>
+
+                {/* Tags Selector */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>TAGS (OPTIONAL)</Text>
+                  <View style={styles.tagsRow}>
+                    {COMMON_TAGS.map((tag) => {
+                      const isSelected = selectedTags.includes(tag);
+                      return (
+                        <TouchableOpacity
+                          key={tag}
+                          activeOpacity={0.7}
+                          style={[styles.tagChip, isSelected && styles.tagChipSelected]}
+                          onPress={() => toggleTag(tag)}
+                        >
+                          <Text style={[styles.tagText, isSelected && styles.tagTextSelected]}>
+                            {tag}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                {/* Recurrence Selector */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>RECURRENCE</Text>
+                  <View style={styles.segmentedRow}>
+                    {RECURRENCE_OPTIONS.map((item) => {
+                      const isSelected = recurrence === item.id;
+                      return (
+                        <TouchableOpacity
+                          key={item.id}
+                          activeOpacity={0.7}
+                          style={[
+                            styles.segmentButton,
+                            isSelected && styles.segmentButtonActive,
+                          ]}
+                          onPress={() => setRecurrence(item.id)}
+                        >
+                          <Text
+                            style={[
+                              styles.segmentText,
+                              isSelected && styles.segmentTextActive,
+                            ]}
+                          >
+                            {item.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                {/* Optional Bill Amount if bills tag or recurring */}
+                {(selectedTags.includes('#bills') || recurrence === 'monthly') && (
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.fieldLabel}>BILL AMOUNT (₹ OPTIONAL)</Text>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="e.g. 850"
+                      placeholderTextColor={COLORS.textTertiary}
+                      value={amountStr}
+                      onChangeText={setAmountStr}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                )}
 
                 {/* Actions */}
                 <View style={styles.actionRow}>
@@ -304,5 +399,31 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#ffffff',
+  },
+  tagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tagChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardSubtle,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  tagChipSelected: {
+    backgroundColor: COLORS.accentSoft,
+    borderColor: COLORS.textAccent,
+  },
+  tagText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  tagTextSelected: {
+    color: COLORS.textAccent,
+    fontWeight: '700',
   },
 });

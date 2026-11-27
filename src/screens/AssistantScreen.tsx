@@ -109,7 +109,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
     },
   ]);
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<any>(null);
   const initialProcessedRef = useRef(false);
 
   const testBackendReachability = async () => {

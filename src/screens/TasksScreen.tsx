@@ -25,15 +25,24 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
 }) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isCompletedExpanded, setIsCompletedExpanded] = useState(true);
+  const [selectedTag, setSelectedTag] = useState<string>('All');
+
+  // Filter tasks by selected tag if not 'All'
+  const tagFilteredTasks =
+    selectedTag === 'All'
+      ? tasks
+      : tasks.filter((t) => t.tags && t.tags.includes(selectedTag));
 
   // Filter tasks into sections
-  const todayPendingTasks = tasks.filter(
+  const todayPendingTasks = tagFilteredTasks.filter(
     (t) => t.dateCategory === 'today' && !t.completed
   );
-  const upcomingPendingTasks = tasks.filter(
+  const upcomingPendingTasks = tagFilteredTasks.filter(
     (t) => t.dateCategory === 'upcoming' && !t.completed
   );
-  const completedTasks = tasks.filter((t) => t.completed);
+  const completedTasks = tagFilteredTasks.filter((t) => t.completed);
+
+  const availableTags = ['All', '#college', '#bills', '#work', '#personal'];
 
   return (
     <View style={styles.container}>
@@ -48,6 +57,27 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
           <Text style={styles.headerSubtitle}>
             {todayPendingTasks.length + upcomingPendingTasks.length} pending tasks
           </Text>
+        </View>
+
+        {/* Tag Filters */}
+        <View style={styles.filterBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tagFiltersRow}>
+            {availableTags.map((tag) => {
+              const isSelected = selectedTag === tag;
+              return (
+                <TouchableOpacity
+                  key={tag}
+                  activeOpacity={0.7}
+                  style={[styles.tagFilterChip, isSelected && styles.tagFilterChipActive]}
+                  onPress={() => setSelectedTag(tag)}
+                >
+                  <Text style={[styles.tagFilterText, isSelected && styles.tagFilterTextActive]}>
+                    {tag}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
         </View>
 
         {/* 2. Today Section */}
@@ -220,5 +250,34 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 10,
     elevation: 6,
+  },
+  filterBar: {
+    marginVertical: -SPACING.sm,
+  },
+  tagFiltersRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  tagFilterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  tagFilterChipActive: {
+    backgroundColor: COLORS.textAccent,
+    borderColor: COLORS.textAccent,
+  },
+  tagFilterText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  tagFilterTextActive: {
+    color: '#ffffff',
+    fontWeight: '700',
   },
 });

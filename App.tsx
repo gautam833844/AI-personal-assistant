@@ -1,17 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { StyleSheet, View, Text, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { HomeScreen } from './src/screens/HomeScreen';
-import { ScheduleScreen } from './src/screens/ScheduleScreen';
+import { FinanceScreen } from './src/screens/FinanceScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
 import { PlansScreen } from './src/screens/PlansScreen';
 import { MoreScreen } from './src/screens/MoreScreen';
+import { LifeHubScreen } from './src/screens/LifeHubScreen';
+import { WhiteboardScreen } from './src/screens/WhiteboardScreen';
+import { CalendarScreen } from './src/screens/CalendarScreen';
 import { NotesScreen } from './src/screens/NotesScreen';
 import { RemindersScreen } from './src/screens/RemindersScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { AssistantScreen } from './src/screens/AssistantScreen';
+import { AddExpenseModal } from './src/components/AddExpenseModal';
 import { BottomNavigation, type NavTab } from './src/components/BottomNavigation';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { Task } from './src/types/task';
@@ -19,7 +24,11 @@ import { Plan } from './src/types/plan';
 import { Note } from './src/types/note';
 import { Reminder, ReminderDateCategory } from './src/types/reminder';
 import { Profile } from './src/types/profile';
+import { Expense, BudgetConfig } from './src/types/expense';
+import { SavingsJar } from './src/types/savings';
+import { Habit } from './src/types/habit';
 import { INITIAL_SAMPLE_PROFILE } from './src/data/sampleProfile';
+import { INITIAL_SAMPLE_BUDGET } from './src/data/sampleExpenses';
 import {
   loadTasks,
   saveTasks,
@@ -31,20 +40,35 @@ import {
   saveReminders,
   loadProfile,
   saveProfile,
+  loadExpenses,
+  saveExpenses,
+  loadBudget,
+  saveBudget,
+  loadSavingsJars,
+  saveSavingsJars,
+  loadHabits,
+  saveHabits,
+  loadScratchpad,
+  saveScratchpad,
 } from './src/services/storageService';
 import {
   initNotifications,
   scheduleReminderNotification,
   cancelReminderNotification,
 } from './src/services/notificationService';
-import { COLORS, SPACING } from './src/constants/theme';
+import { SPACING } from './src/constants/theme';
 
-export default function App() {
+function MainApp() {
+  const { colors, isDark } = useTheme();
+
   const [activeTab, setActiveTab] = useState<NavTab>('home');
-  const [moreSubScreen, setMoreSubScreen] = useState<'menu' | 'notes' | 'reminders' | 'profile' | 'settings'>('menu');
+  const [moreSubScreen, setMoreSubScreen] = useState<
+    'menu' | 'notes' | 'reminders' | 'profile' | 'settings' | 'lifehub' | 'whiteboard' | 'calendar' | 'plans'
+  >('menu');
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [assistantInitialQuery, setAssistantInitialQuery] = useState<string | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
+  const [isQuickExpenseModalOpen, setIsQuickExpenseModalOpen] = useState(false);
 
   // App-level state
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -53,7 +77,56 @@ export default function App() {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [profile, setProfile] = useState<Profile>(INITIAL_SAMPLE_PROFILE);
 
-  // Load saved data on startup
+  // Finance & Life Hub state
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [budget, setBudget] = useState<BudgetConfig>(INITIAL_SAMPLE_BUDGET);
+  const [savingsJars, setSavingsJars] = useState<SavingsJar[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [scratchpad, setScratchpad] = useState<string>('');
+
+  // Reload all data from storage
+  const loadAllData = useCallback(async () => {
+    try {
+      const [
+        savedTasks,
+        savedPlans,
+        savedNotes,
+        savedReminders,
+        savedProfile,
+        savedExpenses,
+        savedBudget,
+        savedSavings,
+        savedHabits,
+        savedScratchpad,
+      ] = await Promise.all([
+        loadTasks(),
+        loadPlans(),
+        loadNotes(),
+        loadReminders(),
+        loadProfile(),
+        loadExpenses(),
+        loadBudget(),
+        loadSavingsJars(),
+        loadHabits(),
+        loadScratchpad(),
+      ]);
+
+      setTasks(savedTasks);
+      setPlans(savedPlans);
+      setNotes(savedNotes);
+      setReminders(savedReminders);
+      setProfile(savedProfile);
+      setExpenses(savedExpenses);
+      setBudget(savedBudget);
+      setSavingsJars(savedSavings);
+      setHabits(savedHabits);
+      setScratchpad(savedScratchpad);
+    } catch (error) {
+      console.warn('[App] Error during data loading:', error);
+    }
+  }, []);
+
+  // Startup initialization
   useEffect(() => {
     let isMounted = true;
 
@@ -63,24 +136,13 @@ export default function App() {
           console.warn('[App] Failed to initialize notifications:', err);
         });
 
-        const [savedTasks, savedPlans, savedNotes, savedReminders, savedProfile] = await Promise.all([
-          loadTasks(),
-          loadPlans(),
-          loadNotes(),
-          loadReminders(),
-          loadProfile(),
-        ]);
+        await loadAllData();
 
         if (isMounted) {
-          setTasks(savedTasks);
-          setPlans(savedPlans);
-          setNotes(savedNotes);
-          setReminders(savedReminders);
-          setProfile(savedProfile);
           setIsLoading(false);
         }
       } catch (error) {
-        console.warn('[App] Error during startup data loading:', error);
+        console.warn('[App] Error during startup:', error);
         if (isMounted) {
           setIsLoading(false);
         }
@@ -92,8 +154,9 @@ export default function App() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [loadAllData]);
 
+  // Tab & screen navigation
   const handleTabChange = (tab: NavTab) => {
     setActiveTab(tab);
     setIsAssistantOpen(false);
@@ -110,6 +173,153 @@ export default function App() {
   const handleCloseAssistant = () => {
     setIsAssistantOpen(false);
     setAssistantInitialQuery(undefined);
+  };
+
+  // --- Financial Calculations ---
+  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const currentMonthStr = useMemo(() => todayStr.substring(0, 7), [todayStr]);
+
+  const todaySpent = useMemo(() => {
+    return expenses
+      .filter((e) => e.date === todayStr)
+      .reduce((acc, cur) => acc + cur.amount, 0);
+  }, [expenses, todayStr]);
+
+  const monthlySpent = useMemo(() => {
+    return expenses
+      .filter((e) => e.date.startsWith(currentMonthStr))
+      .reduce((acc, cur) => acc + cur.amount, 0);
+  }, [expenses, currentMonthStr]);
+
+  // --- Expenses & Budget Handlers ---
+  const handleAddExpense = (expenseData: Omit<Expense, 'id'>) => {
+    const newExpense: Expense = {
+      ...expenseData,
+      id: `exp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    };
+    setExpenses((prev) => {
+      const updated = [newExpense, ...prev];
+      saveExpenses(updated);
+      return updated;
+    });
+  };
+
+  const handleDeleteExpense = (id: string) => {
+    setExpenses((prev) => {
+      const updated = prev.filter((e) => e.id !== id);
+      saveExpenses(updated);
+      return updated;
+    });
+  };
+
+  const handleUpdateBudget = (newBudget: BudgetConfig) => {
+    setBudget(newBudget);
+    saveBudget(newBudget);
+  };
+
+  // --- Savings Jars Handlers ---
+  const handleAddSavingsJar = (jarData: Omit<SavingsJar, 'id' | 'currentAmount' | 'history'>) => {
+    const newJar: SavingsJar = {
+      ...jarData,
+      id: `jar_${Date.now()}`,
+      currentAmount: 0,
+      history: [],
+    };
+    setSavingsJars((prev) => {
+      const updated = [...prev, newJar];
+      saveSavingsJars(updated);
+      return updated;
+    });
+  };
+
+  const handleSavingsTransaction = (
+    jarId: string,
+    amount: number,
+    type: 'deposit' | 'withdraw',
+    note?: string
+  ) => {
+    setSavingsJars((prev) => {
+      const updated = prev.map((jar) => {
+        if (jar.id !== jarId) return jar;
+
+        const effectiveAmount = type === 'deposit' ? amount : -amount;
+        const newBalance = Math.max(0, jar.currentAmount + effectiveAmount);
+
+        const newTx = {
+          id: `tx_${Date.now()}`,
+          date: new Date().toISOString().split('T')[0],
+          amount,
+          type,
+          note,
+        };
+
+        return {
+          ...jar,
+          currentAmount: newBalance,
+          history: [newTx, ...jar.history],
+        };
+      });
+
+      saveSavingsJars(updated);
+      return updated;
+    });
+  };
+
+  // --- Habits Handlers ---
+  const handleToggleHabitToday = (id: string) => {
+    setHabits((prev) => {
+      const today = new Date().toISOString().split('T')[0];
+      const updated = prev.map((h) => {
+        if (h.id !== id) return h;
+
+        const isCompletedToday = h.completedDates.includes(today);
+        let newCompletedDates: string[];
+        let newStreak = h.currentStreak;
+
+        if (isCompletedToday) {
+          newCompletedDates = h.completedDates.filter((d) => d !== today);
+          newStreak = Math.max(0, h.currentStreak - 1);
+        } else {
+          newCompletedDates = [...h.completedDates, today];
+          newStreak = h.currentStreak + 1;
+        }
+
+        const newBestStreak = Math.max(h.bestStreak, newStreak);
+
+        return {
+          ...h,
+          completedDates: newCompletedDates,
+          currentStreak: newStreak,
+          bestStreak: newBestStreak,
+        };
+      });
+
+      saveHabits(updated);
+      return updated;
+    });
+  };
+
+  const handleAddHabit = (
+    habitData: Omit<Habit, 'id' | 'completedDates' | 'currentStreak' | 'bestStreak'>
+  ) => {
+    const newHabit: Habit = {
+      ...habitData,
+      id: `habit_${Date.now()}`,
+      currentStreak: 0,
+      bestStreak: 0,
+      completedDates: [],
+    };
+    setHabits((prev) => {
+      const updated = [...prev, newHabit];
+      saveHabits(updated);
+      return updated;
+    });
+  };
+
+  // --- Scratchpad Handler ---
+  const handleSaveScratchpad = (text: string) => {
+    setScratchpad(text);
+    saveScratchpad(text);
   };
 
   // --- Tasks Handlers ---
@@ -301,8 +511,6 @@ export default function App() {
     existingReminderId?: string
   ) => {
     if (existingReminderId) {
-      // EDIT:
-      // Cancel the old notification if notificationId exists.
       const existing = reminders.find((r) => r.id === existingReminderId);
       if (existing?.notificationId) {
         cancelReminderNotification(existing.notificationId).catch((err) =>
@@ -321,7 +529,6 @@ export default function App() {
         notificationId: undefined,
       };
 
-      // Schedule the updated reminder if not completed
       let newNotificationId: string | undefined;
       if (!updatedBase.completed) {
         try {
@@ -347,8 +554,6 @@ export default function App() {
         return updated;
       });
     } else {
-      // CREATE:
-      // Save reminder, schedule its notification, store returned notificationId.
       const newReminderId = `rem_${Date.now()}`;
       const newReminderBase: Reminder = {
         id: newReminderId,
@@ -384,9 +589,6 @@ export default function App() {
   };
 
   const handleDeleteReminder = (id: string) => {
-    // DELETE:
-    // Cancel the reminder's notification if notificationId exists.
-    // Remove the reminder from AsyncStorage.
     const existing = reminders.find((r) => r.id === id);
     if (existing?.notificationId) {
       cancelReminderNotification(existing.notificationId).catch((err) =>
@@ -402,9 +604,6 @@ export default function App() {
   };
 
   const handleToggleCompleteReminder = async (id: string) => {
-    // COMPLETE:
-    // - Cancel its scheduled notification.
-    // - When uncompleted again, schedule a new notification and store its notificationId.
     const existing = reminders.find((r) => r.id === id);
     if (!existing) return;
 
@@ -462,6 +661,7 @@ export default function App() {
     saveProfile(updatedProfile);
   };
 
+  // --- Screen Routing ---
   const renderCurrentScreen = () => {
     if (isAssistantOpen) {
       return (
@@ -488,8 +688,6 @@ export default function App() {
     }
 
     switch (activeTab) {
-      case 'schedule':
-        return <ScheduleScreen />;
       case 'tasks':
         return (
           <TasksScreen
@@ -498,17 +696,64 @@ export default function App() {
             onAddTask={handleAddTask}
           />
         );
-      case 'plans':
+      case 'finance':
         return (
-          <PlansScreen
-            plans={plans}
-            onTogglePlanTask={handleTogglePlanTask}
-            onAddTaskToPlan={handleAddTaskToPlan}
-            onToggleCompletePlan={handleToggleCompletePlan}
-            onSavePlan={handleSavePlan}
+          <FinanceScreen
+            expenses={expenses}
+            budget={budget}
+            savingsJars={savingsJars}
+            onAddExpense={handleAddExpense}
+            onDeleteExpense={handleDeleteExpense}
+            onUpdateBudget={handleUpdateBudget}
+            onAddSavingsJar={handleAddSavingsJar}
+            onSavingsTransaction={handleSavingsTransaction}
           />
         );
       case 'more':
+        if (moreSubScreen === 'whiteboard') {
+          return (
+            <WhiteboardScreen
+              onBack={() => setMoreSubScreen('menu')}
+            />
+          );
+        }
+        if (moreSubScreen === 'calendar') {
+          return (
+            <CalendarScreen
+              tasks={tasks}
+              expenses={expenses}
+              onBack={() => setMoreSubScreen('menu')}
+              onAddTask={handleAddTask}
+              onAddExpense={handleAddExpense}
+              onToggleTask={handleToggleTask}
+            />
+          );
+        }
+        if (moreSubScreen === 'lifehub') {
+          return (
+            <LifeHubScreen
+              habits={habits}
+              onToggleHabitToday={handleToggleHabitToday}
+              onAddHabit={handleAddHabit}
+              scratchpadText={scratchpad}
+              onSaveScratchpad={handleSaveScratchpad}
+              onBack={() => setMoreSubScreen('menu')}
+              onNavigateToNotes={() => setMoreSubScreen('notes')}
+              onNavigateToReminders={() => setMoreSubScreen('reminders')}
+            />
+          );
+        }
+        if (moreSubScreen === 'plans') {
+          return (
+            <PlansScreen
+              plans={plans}
+              onTogglePlanTask={handleTogglePlanTask}
+              onAddTaskToPlan={handleAddTaskToPlan}
+              onToggleCompletePlan={handleToggleCompletePlan}
+              onSavePlan={handleSavePlan}
+            />
+          );
+        }
         if (moreSubScreen === 'notes') {
           return (
             <NotesScreen
@@ -546,11 +791,16 @@ export default function App() {
               profile={profile}
               onBack={() => setMoreSubScreen('menu')}
               onSaveProfile={handleSaveProfile}
+              onDataRestored={loadAllData}
             />
           );
         }
         return (
           <MoreScreen
+            onNavigateToWhiteboard={() => setMoreSubScreen('whiteboard')}
+            onNavigateToCalendar={() => setMoreSubScreen('calendar')}
+            onNavigateToLifeHub={() => setMoreSubScreen('lifehub')}
+            onNavigateToPlans={() => setMoreSubScreen('plans')}
             onNavigateToNotes={() => setMoreSubScreen('notes')}
             onNavigateToReminders={() => setMoreSubScreen('reminders')}
             onNavigateToProfile={() => setMoreSubScreen('profile')}
@@ -564,7 +814,32 @@ export default function App() {
             userName={profile.preferredName || profile.name || 'Gautam'}
             tasks={tasks}
             onToggleTask={handleToggleTask}
+            onAddTask={handleAddTask}
             onOpenAssistant={handleOpenAssistant}
+            todaySpent={todaySpent}
+            monthlySpent={monthlySpent}
+            monthlyLimit={budget.monthlyBudget}
+            onAddExpense={handleAddExpense}
+            onAddExpensePress={() => setIsQuickExpenseModalOpen(true)}
+            onViewFinancePress={() => setActiveTab('finance')}
+            habits={habits}
+            onToggleHabitToday={handleToggleHabitToday}
+            onViewLifeHubPress={() => {
+              setActiveTab('more');
+              setMoreSubScreen('lifehub');
+            }}
+            onOpenWhiteboard={() => {
+              setActiveTab('more');
+              setMoreSubScreen('whiteboard');
+            }}
+            onOpenCalendar={() => {
+              setActiveTab('more');
+              setMoreSubScreen('calendar');
+            }}
+            onOpenPlans={() => {
+              setActiveTab('more');
+              setMoreSubScreen('plans');
+            }}
           />
         );
     }
@@ -573,10 +848,14 @@ export default function App() {
   if (isLoading) {
     return (
       <SafeAreaProvider>
-        <SafeAreaView style={styles.loadingContainer}>
-          <StatusBar style="dark" />
-          <ActivityIndicator size="large" color={COLORS.textAccent} />
-          <Text style={styles.loadingText}>Loading Personal Assistant...</Text>
+        <SafeAreaView
+          style={[styles.loadingContainer, { backgroundColor: colors.bgApp }]}
+        >
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <ActivityIndicator size="large" color={colors.textAccent} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            Loading Personal Assistant...
+          </Text>
         </SafeAreaView>
       </SafeAreaProvider>
     );
@@ -585,15 +864,28 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-          <StatusBar style="dark" />
-          <View style={styles.container}>
+        <SafeAreaView
+          style={[styles.safeArea, { backgroundColor: colors.bgApp }]}
+          edges={['top', 'left', 'right']}
+        >
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <View style={[styles.container, { backgroundColor: colors.bgApp }]}>
             {/* Main Screen Content */}
             <View style={styles.screenContainer}>
               {renderCurrentScreen()}
             </View>
 
-            {/* Fixed Bottom Navigation */}
+            {/* Global Quick Add Expense Modal */}
+            <AddExpenseModal
+              visible={isQuickExpenseModalOpen}
+              onClose={() => setIsQuickExpenseModalOpen(false)}
+              onAddExpense={(data) => {
+                handleAddExpense(data);
+                setIsQuickExpenseModalOpen(false);
+              }}
+            />
+
+            {/* Fixed 4-Tab Bottom Navigation */}
             <BottomNavigation
               activeTab={activeTab}
               onTabChange={handleTabChange}
@@ -605,14 +897,20 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <ThemeProvider>
+      <MainApp />
+    </ThemeProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.bgApp,
   },
   container: {
     flex: 1,
-    backgroundColor: COLORS.bgApp,
     position: 'relative',
   },
   screenContainer: {
@@ -620,7 +918,6 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: COLORS.bgApp,
     justifyContent: 'center',
     alignItems: 'center',
     gap: SPACING.md,
@@ -628,6 +925,5 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.textSecondary,
   },
 });

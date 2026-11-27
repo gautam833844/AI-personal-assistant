@@ -15,7 +15,9 @@
       }
     },
     "plugins": [
-      "expo-notifications"
+      "expo-notifications",
+      "expo-asset",
+      "expo-status-bar"
     ],
     "web": {
       "bundler": "metro"

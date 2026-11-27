@@ -4,11 +4,17 @@ import { Plan } from '../types/plan';
 import { Note } from '../types/note';
 import { Reminder } from '../types/reminder';
 import { Profile } from '../types/profile';
+import { Expense, BudgetConfig } from '../types/expense';
+import { SavingsJar } from '../types/savings';
+import { Habit } from '../types/habit';
 import { INITIAL_SAMPLE_TASKS } from '../data/sampleTasks';
 import { INITIAL_SAMPLE_PLANS } from '../data/samplePlans';
 import { INITIAL_SAMPLE_NOTES } from '../data/sampleNotes';
 import { INITIAL_SAMPLE_REMINDERS } from '../data/sampleReminders';
 import { INITIAL_SAMPLE_PROFILE } from '../data/sampleProfile';
+import { INITIAL_SAMPLE_EXPENSES, INITIAL_SAMPLE_BUDGET } from '../data/sampleExpenses';
+import { INITIAL_SAMPLE_SAVINGS } from '../data/sampleSavings';
+import { INITIAL_SAMPLE_HABITS } from '../data/sampleHabits';
 
 export const STORAGE_KEYS = {
   TASKS: '@per_ai_tasks',
@@ -16,6 +22,11 @@ export const STORAGE_KEYS = {
   NOTES: '@per_ai_notes',
   REMINDERS: '@per_ai_reminders',
   PROFILE: '@per_ai_profile',
+  EXPENSES: '@per_ai_expenses',
+  BUDGET: '@per_ai_budget',
+  SAVINGS: '@per_ai_savings',
+  HABITS: '@per_ai_habits',
+  SCRATCHPAD: '@per_ai_scratchpad',
 } as const;
 
 /**
@@ -101,4 +112,131 @@ export async function loadProfile(): Promise<Profile> {
 
 export async function saveProfile(profile: Profile): Promise<boolean> {
   return saveData<Profile>(STORAGE_KEYS.PROFILE, profile);
+}
+
+// --- Expenses & Budget ---
+
+export async function loadExpenses(): Promise<Expense[]> {
+  return loadData<Expense[]>(STORAGE_KEYS.EXPENSES, INITIAL_SAMPLE_EXPENSES);
+}
+
+export async function saveExpenses(expenses: Expense[]): Promise<boolean> {
+  return saveData<Expense[]>(STORAGE_KEYS.EXPENSES, expenses);
+}
+
+export async function loadBudget(): Promise<BudgetConfig> {
+  return loadData<BudgetConfig>(STORAGE_KEYS.BUDGET, INITIAL_SAMPLE_BUDGET);
+}
+
+export async function saveBudget(budget: BudgetConfig): Promise<boolean> {
+  return saveData<BudgetConfig>(STORAGE_KEYS.BUDGET, budget);
+}
+
+// --- Savings Jars ---
+
+export async function loadSavingsJars(): Promise<SavingsJar[]> {
+  return loadData<SavingsJar[]>(STORAGE_KEYS.SAVINGS, INITIAL_SAMPLE_SAVINGS);
+}
+
+export async function saveSavingsJars(jars: SavingsJar[]): Promise<boolean> {
+  return saveData<SavingsJar[]>(STORAGE_KEYS.SAVINGS, jars);
+}
+
+// --- Habits & Life Hub ---
+
+export async function loadHabits(): Promise<Habit[]> {
+  return loadData<Habit[]>(STORAGE_KEYS.HABITS, INITIAL_SAMPLE_HABITS);
+}
+
+export async function saveHabits(habits: Habit[]): Promise<boolean> {
+  return saveData<Habit[]>(STORAGE_KEYS.HABITS, habits);
+}
+
+export async function loadScratchpad(): Promise<string> {
+  return loadData<string>(STORAGE_KEYS.SCRATCHPAD, 'Quick notes & thoughts...');
+}
+
+export async function saveScratchpad(text: string): Promise<boolean> {
+  return saveData<string>(STORAGE_KEYS.SCRATCHPAD, text);
+}
+
+// --- 1-Click JSON Backup & Restore ---
+
+export interface FullAppBackup {
+  version: string;
+  exportedAt: string;
+  data: {
+    tasks: Task[];
+    plans: Plan[];
+    notes: Note[];
+    reminders: Reminder[];
+    profile: Profile;
+    expenses: Expense[];
+    budget: BudgetConfig;
+    savings: SavingsJar[];
+    habits: Habit[];
+    scratchpad: string;
+  };
+}
+
+export async function exportAllDataAsJson(): Promise<string> {
+  const [tasks, plans, notes, reminders, profile, expenses, budget, savings, habits, scratchpad] = await Promise.all([
+    loadTasks(),
+    loadPlans(),
+    loadNotes(),
+    loadReminders(),
+    loadProfile(),
+    loadExpenses(),
+    loadBudget(),
+    loadSavingsJars(),
+    loadHabits(),
+    loadScratchpad(),
+  ]);
+
+  const backup: FullAppBackup = {
+    version: '1.0.0',
+    exportedAt: new Date().toISOString(),
+    data: {
+      tasks,
+      plans,
+      notes,
+      reminders,
+      profile,
+      expenses,
+      budget,
+      savings,
+      habits,
+      scratchpad,
+    },
+  };
+
+  return JSON.stringify(backup, null, 2);
+}
+
+export async function importAllDataFromJson(jsonString: string): Promise<{ success: boolean; message: string }> {
+  try {
+    const parsed = JSON.parse(jsonString) as FullAppBackup;
+    if (!parsed || !parsed.data) {
+      return { success: false, message: 'Invalid backup file format: missing data payload' };
+    }
+
+    const { tasks, plans, notes, reminders, profile, expenses, budget, savings, habits, scratchpad } = parsed.data;
+
+    await Promise.all([
+      tasks ? saveTasks(tasks) : Promise.resolve(),
+      plans ? savePlans(plans) : Promise.resolve(),
+      notes ? saveNotes(notes) : Promise.resolve(),
+      reminders ? saveReminders(reminders) : Promise.resolve(),
+      profile ? saveProfile(profile) : Promise.resolve(),
+      expenses ? saveExpenses(expenses) : Promise.resolve(),
+      budget ? saveBudget(budget) : Promise.resolve(),
+      savings ? saveSavingsJars(savings) : Promise.resolve(),
+      habits ? saveHabits(habits) : Promise.resolve(),
+      typeof scratchpad === 'string' ? saveScratchpad(scratchpad) : Promise.resolve(),
+    ]);
+
+    return { success: true, message: 'Backup imported and restored successfully!' };
+  } catch (error) {
+    return { success: false, message: `Failed to parse backup JSON: ${error instanceof Error ? error.message : String(error)}` };
+  }
 }

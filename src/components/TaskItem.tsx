@@ -1,8 +1,9 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Check, Clock, Calendar } from 'lucide-react-native';
+import { Check, Clock, Calendar, Repeat, Tag, IndianRupee } from 'lucide-react-native';
 import { Task, PriorityType } from '../types/task';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { formatINR } from '../utils/formatCurrency';
 
 interface TaskItemProps {
   task: Task;
@@ -86,6 +87,29 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle }) => {
               {priorityConfig.label}
             </Text>
           </View>
+
+          {task.recurrence && task.recurrence !== 'none' && (
+            <View style={styles.recurrenceBadge}>
+              <Repeat size={10} color="#64748b" style={{ marginRight: 2 }} />
+              <Text style={styles.recurrenceText}>{task.recurrence}</Text>
+            </View>
+          )}
+
+          {task.amount ? (
+            <View style={styles.amountBadge}>
+              <Text style={styles.amountText}>{formatINR(task.amount)}</Text>
+            </View>
+          ) : null}
+
+          {task.tags && task.tags.length > 0 && (
+            <View style={styles.tagsWrap}>
+              {task.tags.map((t) => (
+                <View key={t} style={styles.tagItem}>
+                  <Text style={styles.tagItemText}>{t}</Text>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </View>
     </TouchableOpacity>
@@ -167,5 +191,46 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '700',
     textTransform: 'uppercase',
+  },
+  recurrenceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.cardSubtle,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  recurrenceText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#64748b',
+    textTransform: 'capitalize',
+  },
+  amountBadge: {
+    backgroundColor: COLORS.successSoft,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  amountText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textSuccess,
+  },
+  tagsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+  },
+  tagItem: {
+    backgroundColor: COLORS.cardSubtle,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: RADIUS.sm,
+  },
+  tagItemText: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: COLORS.textTertiary,
   },
 });

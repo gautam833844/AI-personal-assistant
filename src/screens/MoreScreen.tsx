@@ -11,13 +11,22 @@ import {
   Bell,
   Brain,
   Settings,
+  Palette,
+  CalendarDays,
+  Flame,
+  Compass,
   ChevronRight,
 } from 'lucide-react-native';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface MoreScreenProps {
   onNavigateToNotes: () => void;
   onNavigateToReminders: () => void;
+  onNavigateToLifeHub: () => void;
+  onNavigateToWhiteboard: () => void;
+  onNavigateToCalendar: () => void;
+  onNavigateToPlans: () => void;
   onNavigateToProfile: () => void;
   onNavigateToSettings: () => void;
 }
@@ -25,17 +34,59 @@ interface MoreScreenProps {
 export const MoreScreen: React.FC<MoreScreenProps> = ({
   onNavigateToNotes,
   onNavigateToReminders,
+  onNavigateToLifeHub,
+  onNavigateToWhiteboard,
+  onNavigateToCalendar,
+  onNavigateToPlans,
   onNavigateToProfile,
   onNavigateToSettings,
 }) => {
+  const { colors, isDark } = useTheme();
+
   const menuOptions = [
+    {
+      id: 'whiteboard',
+      title: 'Whiteboard',
+      subtitle: 'Freehand canvas, diagrams & visual sketches',
+      icon: Palette,
+      iconColor: '#ec4899',
+      iconBg: isDark ? '#371b2e' : '#fdf2f8',
+      onPress: onNavigateToWhiteboard,
+    },
+    {
+      id: 'calendar',
+      title: 'Calendar',
+      subtitle: 'Monthly view of due tasks, bills & expenses',
+      icon: CalendarDays,
+      iconColor: '#2563eb',
+      iconBg: isDark ? '#172554' : '#eff6ff',
+      onPress: onNavigateToCalendar,
+    },
+    {
+      id: 'lifehub',
+      title: 'Life Hub',
+      subtitle: 'Daily habit streaks & quick scratchpad',
+      icon: Flame,
+      iconColor: '#f97316',
+      iconBg: isDark ? '#3a1f10' : '#fff7ed',
+      onPress: onNavigateToLifeHub,
+    },
+    {
+      id: 'plans',
+      title: 'Plans & Goals',
+      subtitle: 'Long-term goals & milestone tasklists',
+      icon: Compass,
+      iconColor: '#8b5cf6',
+      iconBg: isDark ? '#261a45' : '#f5f3ff',
+      onPress: onNavigateToPlans,
+    },
     {
       id: 'notes',
       title: 'Notes',
       subtitle: 'Personal notes, thoughts & quick ideas',
       icon: FileText,
-      iconColor: COLORS.textAccent,
-      iconBg: COLORS.accentSoft,
+      iconColor: '#0284c7',
+      iconBg: isDark ? '#0c2e4e' : '#f0f9ff',
       onPress: onNavigateToNotes,
     },
     {
@@ -44,7 +95,7 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
       subtitle: 'Scheduled alerts & to-dos',
       icon: Bell,
       iconColor: '#ea580c',
-      iconBg: '#fff7ed',
+      iconBg: isDark ? '#371e11' : '#fff7ed',
       onPress: onNavigateToReminders,
     },
     {
@@ -53,22 +104,22 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
       subtitle: 'Personal memory, preferences & facts',
       icon: Brain,
       iconColor: '#9333ea',
-      iconBg: '#faf5ff',
+      iconBg: isDark ? '#2c134d' : '#faf5ff',
       onPress: onNavigateToProfile,
     },
     {
       id: 'settings',
-      title: 'Settings',
-      subtitle: 'App preferences & configurations',
+      title: 'Settings & Theme',
+      subtitle: 'Dark/Light mode, assistant & 1-click backup',
       icon: Settings,
-      iconColor: COLORS.textSecondary,
-      iconBg: COLORS.cardSubtle,
+      iconColor: colors.textSecondary,
+      iconBg: colors.cardSubtle,
       onPress: onNavigateToSettings,
     },
   ];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.bgApp }]}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentContainer}
@@ -76,8 +127,12 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>More</Text>
-          <Text style={styles.headerSubtitle}>Personal tools & settings</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+            Hub & Tools
+          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+            Personal productivity, whiteboard & settings
+          </Text>
         </View>
 
         {/* Menu Options List */}
@@ -88,23 +143,28 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
               <TouchableOpacity
                 key={item.id}
                 activeOpacity={0.7}
-                style={styles.menuCard}
+                style={[
+                  styles.menuCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
                 onPress={item.onPress}
                 accessibilityRole="button"
                 accessibilityLabel={item.title}
               >
-                <View
-                  style={[styles.iconWrap, { backgroundColor: item.iconBg }]}
-                >
+                <View style={[styles.iconWrap, { backgroundColor: item.iconBg }]}>
                   <Icon size={20} color={item.iconColor} />
                 </View>
 
                 <View style={styles.textWrap}>
-                  <Text style={styles.menuTitle}>{item.title}</Text>
-                  <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+                  <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>
+                    {item.title}
+                  </Text>
+                  <Text style={[styles.menuSubtitle, { color: colors.textSecondary }]}>
+                    {item.subtitle}
+                  </Text>
                 </View>
 
-                <ChevronRight size={18} color={COLORS.textTertiary} />
+                <ChevronRight size={18} color={colors.textTertiary} />
               </TouchableOpacity>
             );
           })}
@@ -117,7 +177,6 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bgApp,
   },
   scrollView: {
     flex: 1,
@@ -136,29 +195,25 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 26,
     fontWeight: '700',
-    color: COLORS.textPrimary,
     lineHeight: 32,
   },
   headerSubtitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '500',
-    color: COLORS.textSecondary,
   },
   menuList: {
     gap: SPACING.md,
   },
   menuCard: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
+    shadowOpacity: 0.03,
     shadowRadius: 3,
     elevation: 1,
   },
@@ -176,10 +231,8 @@ const styles = StyleSheet.create({
   menuTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   menuSubtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
+    fontSize: 12.5,
   },
 });

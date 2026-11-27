@@ -11,20 +11,20 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
-    "expo": "~57.0.25",
-    "expo-asset": "~57.0.18",
-    "expo-notifications": "~57.0.21",
-    "expo-status-bar": "~57.0.1",
+    "expo": "^58.0.26",
+    "expo-asset": "~58.0.21",
+    "expo-notifications": "~58.1.9",
+    "expo-status-bar": "~58.0.5",
     "lucide-react-native": "^0.475.0",
-    "react": "19.2.3",
-    "react-native": "0.86.3",
-    "react-native-safe-area-context": "~5.7.0",
-    "react-native-svg": "15.15.4"
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@expo/ngrok": "^4.1.0",
-    "@types/react": "~19.2.4",
+    "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },
   "private": true
