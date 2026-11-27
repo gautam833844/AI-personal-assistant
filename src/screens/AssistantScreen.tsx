@@ -38,7 +38,9 @@ import { Profile } from '../types/profile';
 import { sendAssistantMessage, checkBackendHealth } from '../services/apiAssistantService';
 import { API_CONFIG } from '../config/api';
 import { SAMPLE_EVENTS } from '../data/sampleSchedule';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface AssistantScreenProps {
   onBack: () => void;
@@ -93,6 +95,8 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
   onToggleCompleteReminder,
   onDeleteReminder,
 }) => {
+  const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const assistantName = profile?.preferences?.assistantName || 'Atlas';
   const userName = profile?.preferredName || profile?.name || 'Gautam';
 
@@ -408,18 +412,18 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
       const nextClass = SAMPLE_EVENTS.find((e) => e.type === 'class') || SAMPLE_EVENTS[0];
       if (!nextClass) return null;
       return (
-        <View style={styles.highlightCard}>
-          <View style={styles.highlightIcon}>
-            <BookOpen size={18} color={COLORS.textAccent} />
+        <View style={[styles.highlightCard, { backgroundColor: colors.accentSoft, borderColor: colors.border }]}>
+          <View style={[styles.highlightIcon, { backgroundColor: colors.card }]}>
+            <BookOpen size={18} color={colors.textAccent} />
           </View>
           <View style={styles.highlightContent}>
-            <Text style={styles.highlightTitle}>{nextClass.title}</Text>
+            <Text style={[styles.highlightTitle, { color: colors.textPrimary }]}>{nextClass.title}</Text>
             <View style={styles.highlightMetaRow}>
-              <Clock size={12} color={COLORS.textSecondary} />
-              <Text style={styles.highlightMeta}>{nextClass.time}</Text>
-              <Text style={styles.highlightDot}>•</Text>
-              <MapPin size={12} color={COLORS.textSecondary} />
-              <Text style={styles.highlightMeta}>{nextClass.location}</Text>
+              <Clock size={12} color={colors.textSecondary} />
+              <Text style={[styles.highlightMeta, { color: colors.textSecondary }]}>{nextClass.time}</Text>
+              <Text style={[styles.highlightDot, { color: colors.textTertiary }]}>•</Text>
+              <MapPin size={12} color={colors.textSecondary} />
+              <Text style={[styles.highlightMeta, { color: colors.textSecondary }]}>{nextClass.location}</Text>
             </View>
           </View>
         </View>
@@ -430,24 +434,24 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
       const active = tasks.filter((t) => !t.completed);
       if (active.length === 0) {
         return (
-          <View style={styles.dataPreviewBox}>
-            <Text style={styles.dataEmptyText}>No pending tasks right now.</Text>
+          <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
+            <Text style={[styles.dataEmptyText, { color: colors.textTertiary }]}>No pending tasks right now.</Text>
           </View>
         );
       }
       return (
-        <View style={styles.dataPreviewBox}>
+        <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
           {active.slice(0, 5).map((t) => (
             <View key={t.id} style={styles.dataItemRow}>
-              <CheckSquare size={14} color={COLORS.textAccent} />
-              <Text style={styles.dataItemText} numberOfLines={1}>
+              <CheckSquare size={14} color={colors.textAccent} />
+              <Text style={[styles.dataItemText, { color: colors.textPrimary }]} numberOfLines={1}>
                 {t.title}
               </Text>
-              <Text style={styles.dataItemMeta}>{t.time}</Text>
+              <Text style={[styles.dataItemMeta, { color: colors.textSecondary }]}>{t.time}</Text>
             </View>
           ))}
           {active.length > 5 && (
-            <Text style={styles.dataMoreText}>+{active.length - 5} more tasks</Text>
+            <Text style={[styles.dataMoreText, { color: colors.textAccent }]}>+{active.length - 5} more tasks</Text>
           )}
         </View>
       );
@@ -456,20 +460,20 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
     if (action === 'list_notes' || action === 'get_notes') {
       if (notes.length === 0) {
         return (
-          <View style={styles.dataPreviewBox}>
-            <Text style={styles.dataEmptyText}>No notes found.</Text>
+          <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
+            <Text style={[styles.dataEmptyText, { color: colors.textTertiary }]}>No notes found.</Text>
           </View>
         );
       }
       return (
-        <View style={styles.dataPreviewBox}>
+        <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
           {notes.slice(0, 4).map((n) => (
             <View key={n.id} style={styles.dataItemRow}>
-              <FileText size={14} color={COLORS.textAccent} />
-              <Text style={styles.dataItemText} numberOfLines={1}>
+              <FileText size={14} color={colors.textAccent} />
+              <Text style={[styles.dataItemText, { color: colors.textPrimary }]} numberOfLines={1}>
                 {n.title}
               </Text>
-              <Text style={styles.dataItemMeta}>{n.updatedAt}</Text>
+              <Text style={[styles.dataItemMeta, { color: colors.textSecondary }]}>{n.updatedAt}</Text>
             </View>
           ))}
         </View>
@@ -480,20 +484,20 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
       const activePlans = plans.filter((p) => !p.completed);
       if (activePlans.length === 0) {
         return (
-          <View style={styles.dataPreviewBox}>
-            <Text style={styles.dataEmptyText}>No active plans found.</Text>
+          <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
+            <Text style={[styles.dataEmptyText, { color: colors.textTertiary }]}>No active plans found.</Text>
           </View>
         );
       }
       return (
-        <View style={styles.dataPreviewBox}>
+        <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
           {activePlans.slice(0, 4).map((p) => (
             <View key={p.id} style={styles.dataItemRow}>
               <Target size={14} color="#9333ea" />
-              <Text style={styles.dataItemText} numberOfLines={1}>
+              <Text style={[styles.dataItemText, { color: colors.textPrimary }]} numberOfLines={1}>
                 {p.name}
               </Text>
-              <Text style={styles.dataItemMeta}>{p.targetDate}</Text>
+              <Text style={[styles.dataItemMeta, { color: colors.textSecondary }]}>{p.targetDate}</Text>
             </View>
           ))}
         </View>
@@ -504,20 +508,20 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
       const activeReminders = reminders.filter((r) => !r.completed);
       if (activeReminders.length === 0) {
         return (
-          <View style={styles.dataPreviewBox}>
-            <Text style={styles.dataEmptyText}>No active reminders.</Text>
+          <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
+            <Text style={[styles.dataEmptyText, { color: colors.textTertiary }]}>No active reminders.</Text>
           </View>
         );
       }
       return (
-        <View style={styles.dataPreviewBox}>
+        <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
           {activeReminders.slice(0, 4).map((r) => (
             <View key={r.id} style={styles.dataItemRow}>
               <Bell size={14} color="#ea580c" />
-              <Text style={styles.dataItemText} numberOfLines={1}>
+              <Text style={[styles.dataItemText, { color: colors.textPrimary }]} numberOfLines={1}>
                 {r.title}
               </Text>
-              <Text style={styles.dataItemMeta}>{r.time}</Text>
+              <Text style={[styles.dataItemMeta, { color: colors.textSecondary }]}>{r.time}</Text>
             </View>
           ))}
         </View>
@@ -538,8 +542,8 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
 
       if (eventsForDisplay.length === 0) {
         return (
-          <View style={styles.dataPreviewBox}>
-            <Text style={styles.dataEmptyText}>
+          <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
+            <Text style={[styles.dataEmptyText, { color: colors.textTertiary }]}>
               No classes or events scheduled for {rawDay || 'this day'}.
             </Text>
           </View>
@@ -547,14 +551,14 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
       }
 
       return (
-        <View style={styles.dataPreviewBox}>
+        <View style={[styles.dataPreviewBox, { backgroundColor: colors.cardSubtle, borderColor: colors.border }]}>
           {eventsForDisplay.map((event) => (
             <View key={event.id} style={styles.dataItemRow}>
-              <BookOpen size={14} color={COLORS.textAccent} />
-              <Text style={styles.dataItemText} numberOfLines={1}>
+              <BookOpen size={14} color={colors.textAccent} />
+              <Text style={[styles.dataItemText, { color: colors.textPrimary }]} numberOfLines={1}>
                 {event.title}
               </Text>
-              <Text style={styles.dataItemMeta}>{event.time}</Text>
+              <Text style={[styles.dataItemMeta, { color: colors.textSecondary }]}>{event.time}</Text>
             </View>
           ))}
         </View>
@@ -566,28 +570,36 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={[styles.container, { backgroundColor: colors.bgApp }]}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: colors.card, borderBottomColor: colors.borderSubtle },
+        ]}
+      >
         <TouchableOpacity
           activeOpacity={0.7}
-          style={styles.backBtn}
+          style={[
+            styles.backBtn,
+            { backgroundColor: colors.cardSubtle, borderColor: colors.border },
+          ]}
           onPress={onBack}
           accessibilityRole="button"
           accessibilityLabel="Back to Home"
         >
-          <ArrowLeft size={20} color={COLORS.textPrimary} />
+          <ArrowLeft size={20} color={colors.textPrimary} />
         </TouchableOpacity>
 
-        <View style={styles.avatarWrap}>
+        <View style={[styles.avatarWrap, { backgroundColor: colors.textAccent }]}>
           <Sparkles size={18} color="#ffffff" />
         </View>
 
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>{assistantName}</Text>
-          <Text style={styles.headerSubtitle}>Personal AI Assistant</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{assistantName}</Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Personal Assistant</Text>
         </View>
 
         <TouchableOpacity
@@ -595,10 +607,19 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
           style={[
             styles.statusPill,
             backendStatus === 'connected'
-              ? styles.statusPillOnline
+              ? {
+                  backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5',
+                  borderColor: isDark ? '#065f46' : '#a7f3d0',
+                }
               : backendStatus === 'checking'
-              ? styles.statusPillChecking
-              : styles.statusPillOffline,
+              ? {
+                  backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : '#eff6ff',
+                  borderColor: isDark ? '#1e40af' : '#bfdbfe',
+                }
+              : {
+                  backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2',
+                  borderColor: isDark ? '#7f1d1d' : '#fecaca',
+                },
           ]}
           onPress={testBackendReachability}
           accessibilityRole="button"
@@ -618,17 +639,17 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
             style={[
               styles.statusPillText,
               backendStatus === 'connected'
-                ? styles.statusPillTextOnline
+                ? { color: isDark ? '#34d399' : '#047857' }
                 : backendStatus === 'checking'
-                ? styles.statusPillTextChecking
-                : styles.statusPillTextOffline,
+                ? { color: isDark ? '#60a5fa' : '#1d4ed8' }
+                : { color: isDark ? '#f87171' : '#b91c1c' },
             ]}
           >
             {backendStatus === 'connected'
               ? 'Online'
               : backendStatus === 'checking'
               ? 'Checking...'
-              : 'Offline (Tap)'}
+              : 'Offline Mode'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -656,21 +677,36 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
               ]}
             >
               {!isUser && (
-                <View style={styles.assistantBubbleAvatar}>
-                  <Sparkles size={13} color="#9333ea" />
+                <View
+                  style={[
+                    styles.assistantBubbleAvatar,
+                    {
+                      backgroundColor: isDark ? '#2e1065' : '#faf5ff',
+                      borderColor: isDark ? '#6b21a8' : '#e9d5ff',
+                    },
+                  ]}
+                >
+                  <Sparkles size={13} color={isDark ? '#c084fc' : '#9333ea'} />
                 </View>
               )}
 
               <View
                 style={[
                   styles.bubble,
-                  isUser ? styles.userBubble : styles.assistantBubble,
+                  isUser
+                    ? [styles.userBubble, { backgroundColor: colors.textAccent }]
+                    : [
+                        styles.assistantBubble,
+                        { backgroundColor: colors.card, borderColor: colors.border },
+                      ],
                 ]}
               >
                 <Text
                   style={[
                     styles.messageText,
-                    isUser ? styles.userMessageText : styles.assistantMessageText,
+                    isUser
+                      ? styles.userMessageText
+                      : [styles.assistantMessageText, { color: colors.textPrimary }],
                   ]}
                 >
                   {msg.content}
@@ -678,7 +714,12 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
 
                 {/* Structured Confirmation Card */}
                 {requiresConfirmation && (
-                  <View style={styles.confirmationCard}>
+                  <View
+                    style={[
+                      styles.confirmationCard,
+                      { backgroundColor: colors.cardSubtle, borderColor: colors.border },
+                    ]}
+                  >
                     {msg.isConfirmed ? (
                       <View style={styles.statusRow}>
                         <CheckCircle2 size={16} color="#059669" />
@@ -697,16 +738,20 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                       <View style={styles.confirmActionRow}>
                         <TouchableOpacity
                           activeOpacity={0.7}
-                          style={styles.cancelActionBtn}
+                          style={[
+                            styles.cancelActionBtn,
+                            { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 },
+                          ]}
                           onPress={() => handleCancelAction(msg.id)}
                         >
-                          <Text style={styles.cancelActionBtnText}>Cancel</Text>
+                          <Text style={[styles.cancelActionBtnText, { color: colors.textSecondary }]}>Cancel</Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
                           activeOpacity={0.75}
                           style={[
                             styles.confirmActionBtn,
+                            { backgroundColor: colors.textAccent },
                             destructive && styles.confirmActionBtnDestructive,
                           ]}
                           onPress={() => handleConfirmAction(msg.id, actionResult!)}
@@ -730,7 +775,9 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                 <Text
                   style={[
                     styles.timestamp,
-                    isUser ? styles.userTimestamp : styles.assistantTimestamp,
+                    isUser
+                      ? styles.userTimestamp
+                      : [styles.assistantTimestamp, { color: colors.textTertiary }],
                   ]}
                 >
                   {msg.createdAt}
@@ -743,24 +790,55 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
         {/* Typing / Thinking Indicator */}
         {isLoading && (
           <View style={[styles.messageRow, styles.messageRowAssistant]}>
-            <View style={styles.assistantBubbleAvatar}>
-              <Sparkles size={13} color="#9333ea" />
+            <View
+              style={[
+                styles.assistantBubbleAvatar,
+                {
+                  backgroundColor: isDark ? '#2e1065' : '#faf5ff',
+                  borderColor: isDark ? '#6b21a8' : '#e9d5ff',
+                },
+              ]}
+            >
+              <Sparkles size={13} color={isDark ? '#c084fc' : '#9333ea'} />
             </View>
-            <View style={[styles.bubble, styles.assistantBubble, styles.loadingBubble]}>
-              <ActivityIndicator size="small" color={COLORS.textAccent} />
-              <Text style={styles.loadingBubbleText}>{assistantName} is thinking...</Text>
+            <View
+              style={[
+                styles.bubble,
+                styles.assistantBubble,
+                styles.loadingBubble,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <ActivityIndicator size="small" color={colors.textAccent} />
+              <Text style={[styles.loadingBubbleText, { color: colors.textSecondary }]}>
+                {assistantName} is thinking...
+              </Text>
             </View>
           </View>
         )}
       </ScrollView>
 
       {/* Bottom Input Area */}
-      <View style={styles.inputBar}>
-        <View style={styles.inputWrap}>
+      <View
+        style={[
+          styles.inputBar,
+          {
+            backgroundColor: colors.card,
+            borderTopColor: colors.borderSubtle,
+            paddingBottom: Math.max(insets.bottom, SPACING.sm + 2),
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.inputWrap,
+            { backgroundColor: colors.cardSubtle, borderColor: colors.border },
+          ]}
+        >
           <TextInput
-            style={styles.textInput}
+            style={[styles.textInput, { color: colors.textPrimary }]}
             placeholder="What do you need?"
-            placeholderTextColor={COLORS.textTertiary}
+            placeholderTextColor={colors.textTertiary}
             value={input}
             onChangeText={setInput}
             onSubmitEditing={() => handleSend()}
@@ -774,13 +852,17 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
             accessibilityRole="button"
             accessibilityLabel="Voice input (UI only)"
           >
-            <Mic size={18} color={COLORS.textSecondary} />
+            <Mic size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity
           activeOpacity={0.75}
-          style={[styles.sendBtn, (!input.trim() || isLoading) && styles.sendBtnDisabled]}
+          style={[
+            styles.sendBtn,
+            { backgroundColor: colors.textAccent, shadowColor: colors.textAccent },
+            (!input.trim() || isLoading) && styles.sendBtnDisabled,
+          ]}
           onPress={() => handleSend()}
           disabled={!input.trim() || isLoading}
           accessibilityRole="button"
@@ -796,26 +878,21 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bgApp,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.md,
-    paddingBottom: SPACING.xs,
+    paddingBottom: SPACING.sm,
     gap: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderSubtle,
-    backgroundColor: COLORS.card,
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.cardSubtle,
     borderWidth: 1,
-    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -823,7 +900,6 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.textAccent,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -834,12 +910,10 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   headerSubtitle: {
     fontSize: 12.5,
     fontWeight: '500',
-    color: COLORS.textSecondary,
   },
   chatScroll: {
     flex: 1,
@@ -865,9 +939,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: RADIUS.full,
-    backgroundColor: '#faf5ff',
     borderWidth: 1,
-    borderColor: '#e9d5ff',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 4,
@@ -880,17 +952,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   userBubble: {
-    backgroundColor: COLORS.textAccent,
     borderBottomRightRadius: 4,
   },
   assistantBubble: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderBottomLeftRadius: 4,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
+    shadowOpacity: 0.03,
     shadowRadius: 3,
     elevation: 1,
   },
@@ -902,7 +971,6 @@ const styles = StyleSheet.create({
   },
   loadingBubbleText: {
     fontSize: 13,
-    color: COLORS.textSecondary,
     fontStyle: 'italic',
   },
   messageText: {
@@ -914,7 +982,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   assistantMessageText: {
-    color: COLORS.textPrimary,
     fontWeight: '400',
   },
   timestamp: {
@@ -925,13 +992,9 @@ const styles = StyleSheet.create({
   userTimestamp: {
     color: 'rgba(255, 255, 255, 0.75)',
   },
-  assistantTimestamp: {
-    color: COLORS.textTertiary,
-  },
+  assistantTimestamp: {},
   confirmationCard: {
-    backgroundColor: '#fafbfc',
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     marginTop: 4,
@@ -948,12 +1011,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
   },
   cancelActionBtnText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: COLORS.textSecondary,
   },
   confirmActionBtn: {
     flexDirection: 'row',
@@ -961,7 +1022,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.textAccent,
   },
   confirmActionBtnDestructive: {
     backgroundColor: '#e11d48',
@@ -988,7 +1048,6 @@ const styles = StyleSheet.create({
     color: '#e11d48',
   },
   highlightCard: {
-    backgroundColor: COLORS.accentSoft,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     flexDirection: 'row',
@@ -996,13 +1055,11 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 6,
     borderWidth: 1,
-    borderColor: 'rgba(37, 99, 235, 0.15)',
   },
   highlightIcon: {
     width: 36,
     height: 36,
     borderRadius: RADIUS.md,
-    backgroundColor: '#ffffff',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1013,7 +1070,6 @@ const styles = StyleSheet.create({
   highlightTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   highlightMetaRow: {
     flexDirection: 'row',
@@ -1022,16 +1078,12 @@ const styles = StyleSheet.create({
   },
   highlightMeta: {
     fontSize: 12,
-    color: COLORS.textSecondary,
   },
   highlightDot: {
     fontSize: 12,
-    color: COLORS.textTertiary,
   },
   dataPreviewBox: {
-    backgroundColor: '#f8fafc',
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     padding: SPACING.sm + 2,
     gap: 6,
@@ -1047,41 +1099,32 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textPrimary,
   },
   dataItemMeta: {
     fontSize: 11.5,
-    color: COLORS.textSecondary,
   },
   dataEmptyText: {
     fontSize: 12.5,
-    color: COLORS.textTertiary,
     fontStyle: 'italic',
   },
   dataMoreText: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: COLORS.textAccent,
     marginTop: 2,
   },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm + 2,
+    paddingTop: SPACING.sm + 2,
     gap: SPACING.sm,
-    backgroundColor: COLORS.card,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderSubtle,
-    marginBottom: Platform.OS === 'ios' ? 10 : 70,
   },
   inputWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fafbfc',
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: 4,
@@ -1090,7 +1133,6 @@ const styles = StyleSheet.create({
   textInput: {
     flex: 1,
     fontSize: 14.5,
-    color: COLORS.textPrimary,
     paddingVertical: 6,
   },
   micBtn: {
@@ -1104,10 +1146,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.textAccent,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: COLORS.textAccent,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
@@ -1124,18 +1164,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     gap: 5,
     borderWidth: 1,
-  },
-  statusPillOnline: {
-    backgroundColor: '#ecfdf5',
-    borderColor: '#a7f3d0',
-  },
-  statusPillChecking: {
-    backgroundColor: '#eff6ff',
-    borderColor: '#bfdbfe',
-  },
-  statusPillOffline: {
-    backgroundColor: '#fef2f2',
-    borderColor: '#fecaca',
   },
   statusDot: {
     width: 6,
@@ -1154,14 +1182,5 @@ const styles = StyleSheet.create({
   statusPillText: {
     fontSize: 11,
     fontWeight: '600',
-  },
-  statusPillTextOnline: {
-    color: '#047857',
-  },
-  statusPillTextChecking: {
-    color: '#1d4ed8',
-  },
-  statusPillTextOffline: {
-    color: '#b91c1c',
   },
 });

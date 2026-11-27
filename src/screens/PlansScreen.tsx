@@ -6,15 +6,17 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from 'react-native';
-import { Plus } from 'lucide-react-native';
+import { Plus, ArrowLeft } from 'lucide-react-native';
 import { PlanCard } from '../components/PlanCard';
 import { PlanDetailModal } from '../components/PlanDetailModal';
 import { PlanFormModal } from '../components/PlanFormModal';
 import { Plan } from '../types/plan';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface PlansScreenProps {
   plans: Plan[];
+  onBack?: () => void;
   onTogglePlanTask: (planId: string, taskId: string) => void;
   onAddTaskToPlan: (planId: string, taskTitle: string) => void;
   onToggleCompletePlan: (planId: string) => void;
@@ -30,11 +32,13 @@ interface PlansScreenProps {
 
 export const PlansScreen: React.FC<PlansScreenProps> = ({
   plans,
+  onBack,
   onTogglePlanTask,
   onAddTaskToPlan,
   onToggleCompletePlan,
   onSavePlan,
 }) => {
+  const { colors } = useTheme();
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
@@ -56,7 +60,7 @@ export const PlansScreen: React.FC<PlansScreenProps> = ({
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.bgApp }]}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentContainer}
@@ -64,10 +68,28 @@ export const PlansScreen: React.FC<PlansScreenProps> = ({
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Plans</Text>
-          <Text style={styles.headerSubtitle}>
-            {plans.filter((p) => !p.completed).length} active goals & projects
-          </Text>
+          {onBack && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={[
+                styles.backBtn,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+              onPress={onBack}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+            >
+              <ArrowLeft size={20} color={colors.textPrimary} />
+            </TouchableOpacity>
+          )}
+          <View style={styles.headerTextWrap}>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+              Plans & Goals
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+              {plans.filter((p) => !p.completed).length} active goals & projects
+            </Text>
+          </View>
         </View>
 
         {/* Plans List */}
@@ -85,7 +107,10 @@ export const PlansScreen: React.FC<PlansScreenProps> = ({
       {/* Floating Action Button (+) */}
       <TouchableOpacity
         activeOpacity={0.8}
-        style={styles.fab}
+        style={[
+          styles.fab,
+          { backgroundColor: colors.textAccent, shadowColor: colors.textAccent },
+        ]}
         onPress={() => {
           setEditingPlan(null);
           setIsFormModalOpen(true);
@@ -136,20 +161,32 @@ const styles = StyleSheet.create({
     gap: SPACING.xl,
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.xs,
-    gap: 4,
+    gap: SPACING.md,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTextWrap: {
+    gap: 2,
+    flex: 1,
   },
   headerTitle: {
     fontSize: 26,
     fontWeight: '700',
-    color: COLORS.textPrimary,
     lineHeight: 32,
   },
   headerSubtitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '500',
-    color: COLORS.textSecondary,
   },
   planList: {
     gap: SPACING.md,
@@ -157,14 +194,12 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: SPACING.xl,
-    bottom: 80,
+    bottom: 84,
     width: 54,
     height: 54,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.textAccent,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: COLORS.textAccent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,

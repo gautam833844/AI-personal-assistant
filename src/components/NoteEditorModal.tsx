@@ -15,6 +15,7 @@ import {
 import { Pin, Trash2, X } from 'lucide-react-native';
 import { Note } from '../types/note';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface NoteEditorModalProps {
   visible: boolean;
@@ -31,6 +32,7 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
   onDelete,
   initialNote,
 }) => {
+  const { colors, isDark } = useTheme();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [pinned, setPinned] = useState(false);
@@ -88,36 +90,48 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: colors.bgApp }]}>
         {/* Top Navbar */}
-        <View style={styles.navBar}>
+        <View
+          style={[
+            styles.navBar,
+            { backgroundColor: colors.card, borderBottomColor: colors.border },
+          ]}
+        >
           <TouchableOpacity
             activeOpacity={0.7}
-            style={styles.navButton}
+            style={[styles.navButton, { backgroundColor: colors.cardSubtle }]}
             onPress={onClose}
             accessibilityLabel="Close"
           >
-            <X size={20} color={COLORS.textPrimary} />
+            <X size={20} color={colors.textPrimary} />
           </TouchableOpacity>
 
           <View style={styles.navActions}>
             <TouchableOpacity
               activeOpacity={0.7}
-              style={[styles.pinBtn, pinned && styles.pinBtnActive]}
+              style={[
+                styles.pinBtn,
+                { backgroundColor: colors.cardSubtle },
+                pinned && { backgroundColor: colors.accentSoft },
+              ]}
               onPress={() => setPinned((prev) => !prev)}
               accessibilityLabel={pinned ? 'Unpin' : 'Pin'}
             >
               <Pin
                 size={18}
-                color={pinned ? COLORS.textAccent : COLORS.textSecondary}
-                fill={pinned ? COLORS.textAccent : 'transparent'}
+                color={pinned ? colors.textAccent : colors.textSecondary}
+                fill={pinned ? colors.textAccent : 'transparent'}
               />
             </TouchableOpacity>
 
             {isEditing && onDelete ? (
               <TouchableOpacity
                 activeOpacity={0.7}
-                style={styles.deleteBtn}
+                style={[
+                  styles.deleteBtn,
+                  isDark && { backgroundColor: 'rgba(225, 29, 72, 0.2)' },
+                ]}
                 onPress={handleDelete}
                 accessibilityLabel="Delete note"
               >
@@ -129,6 +143,7 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
               activeOpacity={0.7}
               style={[
                 styles.saveBtn,
+                { backgroundColor: colors.textAccent },
                 (!title.trim() && !content.trim()) && styles.saveBtnDisabled,
               ]}
               onPress={handleSave}
@@ -150,18 +165,18 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
             keyboardShouldPersistTaps="handled"
           >
             <TextInput
-              style={styles.titleInput}
+              style={[styles.titleInput, { color: colors.textPrimary }]}
               placeholder="Note Title"
-              placeholderTextColor={COLORS.textTertiary}
+              placeholderTextColor={colors.textTertiary}
               value={title}
               onChangeText={setTitle}
               autoFocus={!isEditing}
             />
 
             <TextInput
-              style={styles.bodyInput}
+              style={[styles.bodyInput, { color: colors.textPrimary }]}
               placeholder="Write your note here..."
-              placeholderTextColor={COLORS.textTertiary}
+              placeholderTextColor={colors.textTertiary}
               value={content}
               onChangeText={setContent}
               multiline

@@ -57,6 +57,7 @@ import {
   cancelReminderNotification,
 } from './src/services/notificationService';
 import { SPACING } from './src/constants/theme';
+import { getLocalDateString, getLocalMonthString } from './src/utils/dateUtils';
 
 function MainApp() {
   const { colors, isDark } = useTheme();
@@ -176,8 +177,8 @@ function MainApp() {
   };
 
   // --- Financial Calculations ---
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const currentMonthStr = useMemo(() => todayStr.substring(0, 7), [todayStr]);
+  const todayStr = getLocalDateString();
+  const currentMonthStr = getLocalMonthString();
 
   const todaySpent = useMemo(() => {
     return expenses
@@ -247,7 +248,7 @@ function MainApp() {
 
         const newTx = {
           id: `tx_${Date.now()}`,
-          date: new Date().toISOString().split('T')[0],
+          date: getLocalDateString(),
           amount,
           type,
           note,
@@ -268,7 +269,7 @@ function MainApp() {
   // --- Habits Handlers ---
   const handleToggleHabitToday = (id: string) => {
     setHabits((prev) => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = getLocalDateString();
       const updated = prev.map((h) => {
         if (h.id !== id) return h;
 
@@ -694,6 +695,7 @@ function MainApp() {
             tasks={tasks}
             onToggleTask={handleToggleTask}
             onAddTask={handleAddTask}
+            onDeleteTask={handleDeleteTask}
           />
         );
       case 'finance':
@@ -747,6 +749,7 @@ function MainApp() {
           return (
             <PlansScreen
               plans={plans}
+              onBack={() => setMoreSubScreen('menu')}
               onTogglePlanTask={handleTogglePlanTask}
               onAddTaskToPlan={handleAddTaskToPlan}
               onToggleCompletePlan={handleToggleCompletePlan}
@@ -840,6 +843,7 @@ function MainApp() {
               setActiveTab('more');
               setMoreSubScreen('plans');
             }}
+            onViewTasksPress={() => setActiveTab('tasks')}
           />
         );
     }
@@ -885,11 +889,13 @@ function MainApp() {
               }}
             />
 
-            {/* Fixed 4-Tab Bottom Navigation */}
-            <BottomNavigation
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-            />
+            {/* Fixed 4-Tab Bottom Navigation (hidden on fullscreen Whiteboard & Assistant) */}
+            {!isAssistantOpen && !(activeTab === 'more' && moreSubScreen === 'whiteboard') && (
+              <BottomNavigation
+                activeTab={activeTab}
+                onTabChange={handleTabChange}
+              />
+            )}
           </View>
         </SafeAreaView>
       </ErrorBoundary>

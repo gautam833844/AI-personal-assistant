@@ -10,9 +10,10 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { X, PiggyBank } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { SavingsJar } from '../types/savings';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface AddJarModalProps {
   visible: boolean;
@@ -27,6 +28,7 @@ export const AddJarModal: React.FC<AddJarModalProps> = ({
   onClose,
   onAddJar,
 }) => {
+  const { colors } = useTheme();
   const [name, setName] = useState('');
   const [targetAmountStr, setTargetAmountStr] = useState('');
   const [targetDate, setTargetDate] = useState('');
@@ -57,23 +59,37 @@ export const AddJarModal: React.FC<AddJarModalProps> = ({
           <TouchableWithoutFeedback>
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={styles.modalContent}
+              style={[
+                styles.modalContent,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
             >
               {/* Header */}
               <View style={styles.header}>
-                <Text style={styles.headerTitle}>New Savings Jar</Text>
+                <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+                  New Savings Jar
+                </Text>
                 <TouchableOpacity activeOpacity={0.7} style={styles.closeBtn} onPress={onClose}>
-                  <X size={20} color={COLORS.textSecondary} />
+                  <X size={20} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
               {/* Name Input */}
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>GOAL NAME</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  GOAL NAME
+                </Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[
+                    styles.textInput,
+                    {
+                      backgroundColor: colors.cardSubtle,
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                    },
+                  ]}
                   placeholder="e.g. New Phone, Emergency Fund, Trip"
-                  placeholderTextColor={COLORS.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   value={name}
                   onChangeText={setName}
                   autoFocus
@@ -82,13 +98,20 @@ export const AddJarModal: React.FC<AddJarModalProps> = ({
 
               {/* Target Amount */}
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>TARGET AMOUNT (₹)</Text>
-                <View style={styles.amountInputRow}>
-                  <Text style={styles.rupeePrefix}>₹</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  TARGET AMOUNT (₹)
+                </Text>
+                <View
+                  style={[
+                    styles.amountInputRow,
+                    { backgroundColor: colors.cardSubtle, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.rupeePrefix, { color: colors.textPrimary }]}>₹</Text>
                   <TextInput
-                    style={styles.amountInput}
+                    style={[styles.amountInput, { color: colors.textPrimary }]}
                     placeholder="50000"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     value={targetAmountStr}
                     onChangeText={setTargetAmountStr}
                     keyboardType="numeric"
@@ -98,11 +121,20 @@ export const AddJarModal: React.FC<AddJarModalProps> = ({
 
               {/* Target Date */}
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>TARGET DATE (OPTIONAL)</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  TARGET DATE (OPTIONAL)
+                </Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[
+                    styles.textInput,
+                    {
+                      backgroundColor: colors.cardSubtle,
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                    },
+                  ]}
                   placeholder="e.g. Dec 2026 or 2027-03-31"
-                  placeholderTextColor={COLORS.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   value={targetDate}
                   onChangeText={setTargetDate}
                 />
@@ -110,7 +142,9 @@ export const AddJarModal: React.FC<AddJarModalProps> = ({
 
               {/* Color Theme */}
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>THEME COLOR</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  THEME COLOR
+                </Text>
                 <View style={styles.colorsRow}>
                   {JAR_COLORS.map((c) => {
                     const isSelected = color === c;
@@ -121,7 +155,10 @@ export const AddJarModal: React.FC<AddJarModalProps> = ({
                         style={[
                           styles.colorCircle,
                           { backgroundColor: c },
-                          isSelected && styles.colorCircleSelected,
+                          isSelected && {
+                            borderWidth: 3,
+                            borderColor: colors.textPrimary,
+                          },
                         ]}
                         onPress={() => setColor(c)}
                       />
@@ -132,14 +169,21 @@ export const AddJarModal: React.FC<AddJarModalProps> = ({
 
               {/* Actions */}
               <View style={styles.actionsRow}>
-                <TouchableOpacity activeOpacity={0.7} style={styles.cancelBtn} onPress={onClose}>
-                  <Text style={styles.cancelText}>Cancel</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  style={[styles.cancelBtn, { backgroundColor: colors.cardSubtle }]}
+                  onPress={onClose}
+                >
+                  <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
+                    Cancel
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   activeOpacity={0.8}
                   style={[
                     styles.createBtn,
+                    { backgroundColor: colors.textAccent },
                     (!name.trim() || !targetAmountStr.trim()) && styles.btnDisabled,
                   ]}
                   onPress={handleSave}
@@ -159,13 +203,13 @@ export const AddJarModal: React.FC<AddJarModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: COLORS.card,
     borderTopLeftRadius: RADIUS.xl,
     borderTopRightRadius: RADIUS.xl,
+    borderWidth: 1,
     paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.lg,
     paddingBottom: SPACING.xxl + 16,
@@ -179,7 +223,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   closeBtn: {
     padding: 4,
@@ -190,39 +233,31 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textSecondary,
     letterSpacing: 0.6,
   },
   textInput: {
-    backgroundColor: COLORS.cardSubtle,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.md,
     fontSize: 14,
-    color: COLORS.textPrimary,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   amountInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.cardSubtle,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   rupeePrefix: {
     fontSize: 22,
     fontWeight: '700',
-    color: COLORS.textPrimary,
     marginRight: 6,
   },
   amountInput: {
     flex: 1,
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.textPrimary,
     paddingVertical: SPACING.sm,
   },
   colorsRow: {
@@ -234,10 +269,6 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: RADIUS.full,
   },
-  colorCircleSelected: {
-    borderWidth: 3,
-    borderColor: '#0f172a',
-  },
   actionsRow: {
     flexDirection: 'row',
     gap: SPACING.md,
@@ -247,19 +278,16 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
     alignItems: 'center',
   },
   cancelText: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.textSecondary,
   },
   createBtn: {
     flex: 2,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.textAccent,
     alignItems: 'center',
   },
   btnDisabled: {

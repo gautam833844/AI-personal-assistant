@@ -27,7 +27,15 @@ export const STORAGE_KEYS = {
   SAVINGS: '@per_ai_savings',
   HABITS: '@per_ai_habits',
   SCRATCHPAD: '@per_ai_scratchpad',
+  WHITEBOARD: '@per_ai_whiteboard',
+  THEME: '@per_ai_theme',
 } as const;
+
+export interface WhiteboardStroke {
+  points: { x: number; y: number }[];
+  color: string;
+  width: number;
+}
 
 /**
  * Generic loadData function with try/catch and fallback
@@ -160,6 +168,14 @@ export async function saveScratchpad(text: string): Promise<boolean> {
   return saveData<string>(STORAGE_KEYS.SCRATCHPAD, text);
 }
 
+export async function loadWhiteboardStrokes(): Promise<WhiteboardStroke[]> {
+  return loadData<WhiteboardStroke[]>(STORAGE_KEYS.WHITEBOARD, []);
+}
+
+export async function saveWhiteboardStrokes(strokes: WhiteboardStroke[]): Promise<boolean> {
+  return saveData<WhiteboardStroke[]>(STORAGE_KEYS.WHITEBOARD, strokes);
+}
+
 // --- 1-Click JSON Backup & Restore ---
 
 export interface FullAppBackup {
@@ -176,11 +192,26 @@ export interface FullAppBackup {
     savings: SavingsJar[];
     habits: Habit[];
     scratchpad: string;
+    whiteboard?: WhiteboardStroke[];
+    theme?: string;
   };
 }
 
 export async function exportAllDataAsJson(): Promise<string> {
-  const [tasks, plans, notes, reminders, profile, expenses, budget, savings, habits, scratchpad] = await Promise.all([
+  const [
+    tasks,
+    plans,
+    notes,
+    reminders,
+    profile,
+    expenses,
+    budget,
+    savings,
+    habits,
+    scratchpad,
+    whiteboard,
+    savedTheme,
+  ] = await Promise.all([
     loadTasks(),
     loadPlans(),
     loadNotes(),
@@ -191,10 +222,12 @@ export async function exportAllDataAsJson(): Promise<string> {
     loadSavingsJars(),
     loadHabits(),
     loadScratchpad(),
+    loadWhiteboardStrokes(),
+    AsyncStorage.getItem(STORAGE_KEYS.THEME),
   ]);
 
   const backup: FullAppBackup = {
-    version: '1.0.0',
+    version: '1.1.0',
     exportedAt: new Date().toISOString(),
     data: {
       tasks,
@@ -207,6 +240,8 @@ export async function exportAllDataAsJson(): Promise<string> {
       savings,
       habits,
       scratchpad,
+      whiteboard,
+      theme: savedTheme || 'light',
     },
   };
 
@@ -216,27 +251,73 @@ export async function exportAllDataAsJson(): Promise<string> {
 export async function importAllDataFromJson(jsonString: string): Promise<{ success: boolean; message: string }> {
   try {
     const parsed = JSON.parse(jsonString) as FullAppBackup;
-    if (!parsed || !parsed.data) {
+    if (!parsed || !parsed.data || typeof parsed.data !== 'object') {
       return { success: false, message: 'Invalid backup file format: missing data payload' };
     }
 
-    const { tasks, plans, notes, reminders, profile, expenses, budget, savings, habits, scratchpad } = parsed.data;
+    const {
+      tasks,
+      plans,
+      notes,
+      reminders,
+      profile,
+      expenses,
+      budget,
+      savings,
+      habits,
+      scratchpad,
+      whiteboard,
+      theme,
+    } = parsed.data;
 
     await Promise.all([
-      tasks ? saveTasks(tasks) : Promise.resolve(),
-      plans ? savePlans(plans) : Promise.resolve(),
-      notes ? saveNotes(notes) : Promise.resolve(),
-      reminders ? saveReminders(reminders) : Promise.resolve(),
+      Array.isArray(tasks) ? saveTasks(tasks) : Promise.resolve(),
+      Array.isArray(plans) ? savePlans(plans) : Promise.resolve(),
+      Array.isArray(notes) ? saveNotes(notes) : Promise.resolve(),
+      Array.isArray(reminders) ? saveReminders(reminders) : Promise.resolve(),
       profile ? saveProfile(profile) : Promise.resolve(),
-      expenses ? saveExpenses(expenses) : Promise.resolve(),
+      Array.isArray(expenses) ? saveExpenses(expenses) : Promise.resolve(),
       budget ? saveBudget(budget) : Promise.resolve(),
-      savings ? saveSavingsJars(savings) : Promise.resolve(),
-      habits ? saveHabits(habits) : Promise.resolve(),
+      Array.isArray(savings) ? saveSavingsJars(savings) : Promise.resolve(),
+      Array.isArray(habits) ? saveHabits(habits) : Promise.resolve(),
       typeof scratchpad === 'string' ? saveScratchpad(scratchpad) : Promise.resolve(),
+      Array.isArray(whiteboard) ? saveWhiteboardStrokes(whiteboard) : Promise.resolve(),
+      theme === 'light' || theme === 'dark'
+        ? AsyncStorage.setItem(STORAGE_KEYS.THEME, theme)
+        : Promise.resolve(),
     ]);
 
     return { success: true, message: 'Backup imported and restored successfully!' };
   } catch (error) {
     return { success: false, message: `Failed to parse backup JSON: ${error instanceof Error ? error.message : String(error)}` };
   }
+}
+
+/**
+ * Generates an Excel/Google Sheets compatible CSV export of expenses (100% free & offline).
+ */
+export function exportExpensesAsCsv(expenses: Expense[]): string {
+  const escapeCsv = (val: string | number | boolean | undefined) => {
+    const str = val === undefined ? '' : String(val);
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const header = ['Date', 'Title', 'Category', 'Amount (INR)', 'Payment Method', 'Recurring Bill', 'Notes', 'Tag'].join(',');
+  const rows = expenses.map((e) =>
+    [
+      escapeCsv(e.date),
+      escapeCsv(e.title),
+      escapeCsv(e.category),
+      escapeCsv(e.amount),
+      escapeCsv(e.paymentMethod),
+      escapeCsv(e.isRecurring ? 'Yes' : 'No'),
+      escapeCsv(e.notes),
+      escapeCsv(e.tag),
+    ].join(',')
+  );
+
+  return [header, ...rows].join('\n');
 }

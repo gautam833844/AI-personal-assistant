@@ -9,11 +9,13 @@ import {
   TouchableWithoutFeedback,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
-import { X, Plus, Minus } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { SavingsJar } from '../types/savings';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
 import { formatINR } from '../utils/formatCurrency';
+import { useTheme } from '../context/ThemeContext';
 
 interface DepositWithdrawModalProps {
   visible: boolean;
@@ -32,6 +34,7 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const { colors } = useTheme();
   const [amountStr, setAmountStr] = useState('');
   const [note, setNote] = useState('');
 
@@ -50,7 +53,10 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
     if (isNaN(amount) || amount <= 0) return;
 
     if (!isDeposit && amount > jar.currentAmount) {
-      alert(`Cannot withdraw more than current balance (${formatINR(jar.currentAmount)})`);
+      Alert.alert(
+        'Insufficient Balance',
+        `Cannot withdraw more than current balance (${formatINR(jar.currentAmount)}).`
+      );
       return;
     }
 
@@ -67,32 +73,42 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
           <TouchableWithoutFeedback>
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={styles.modalContent}
+              style={[
+                styles.modalContent,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
             >
               {/* Header */}
               <View style={styles.header}>
                 <View>
-                  <Text style={styles.headerTitle}>
+                  <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
                     {isDeposit ? 'Add Money to Jar' : 'Withdraw from Jar'}
                   </Text>
-                  <Text style={styles.jarSubtext}>
+                  <Text style={[styles.jarSubtext, { color: colors.textTertiary }]}>
                     {jar.name} • Balance: {formatINR(jar.currentAmount)}
                   </Text>
                 </View>
                 <TouchableOpacity activeOpacity={0.7} style={styles.closeBtn} onPress={onClose}>
-                  <X size={20} color={COLORS.textSecondary} />
+                  <X size={20} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
               {/* Amount Input */}
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>AMOUNT (₹)</Text>
-                <View style={styles.amountInputRow}>
-                  <Text style={styles.rupeePrefix}>₹</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  AMOUNT (₹)
+                </Text>
+                <View
+                  style={[
+                    styles.amountInputRow,
+                    { backgroundColor: colors.cardSubtle, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.rupeePrefix, { color: colors.textPrimary }]}>₹</Text>
                   <TextInput
-                    style={styles.amountInput}
+                    style={[styles.amountInput, { color: colors.textPrimary }]}
                     placeholder="0"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     value={amountStr}
                     onChangeText={setAmountStr}
                     keyboardType="numeric"
@@ -106,10 +122,15 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
                     <TouchableOpacity
                       key={amt}
                       activeOpacity={0.7}
-                      style={styles.chipButton}
+                      style={[
+                        styles.chipButton,
+                        { backgroundColor: colors.cardSubtle, borderColor: colors.border },
+                      ]}
                       onPress={() => handleQuickAdd(amt)}
                     >
-                      <Text style={styles.chipText}>+₹{amt}</Text>
+                      <Text style={[styles.chipText, { color: colors.textSecondary }]}>
+                        +₹{amt}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -117,11 +138,20 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
 
               {/* Note Input */}
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>NOTE (OPTIONAL)</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  NOTE (OPTIONAL)
+                </Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[
+                    styles.textInput,
+                    {
+                      backgroundColor: colors.cardSubtle,
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                    },
+                  ]}
                   placeholder={isDeposit ? 'e.g. Monthly stipend, bonus' : 'e.g. Book purchase, emergency'}
-                  placeholderTextColor={COLORS.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   value={note}
                   onChangeText={setNote}
                 />
@@ -129,13 +159,23 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
 
               {/* Actions */}
               <View style={styles.actionsRow}>
-                <TouchableOpacity activeOpacity={0.7} style={styles.cancelBtn} onPress={onClose}>
-                  <Text style={styles.cancelText}>Cancel</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  style={[styles.cancelBtn, { backgroundColor: colors.cardSubtle }]}
+                  onPress={onClose}
+                >
+                  <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
+                    Cancel
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   activeOpacity={0.8}
-                  style={[styles.confirmBtn, { backgroundColor: jarColor }, !amountStr.trim() && styles.btnDisabled]}
+                  style={[
+                    styles.confirmBtn,
+                    { backgroundColor: jarColor },
+                    !amountStr.trim() && styles.btnDisabled,
+                  ]}
                   onPress={handleSubmit}
                   disabled={!amountStr.trim()}
                 >
@@ -155,13 +195,13 @@ export const DepositWithdrawModal: React.FC<DepositWithdrawModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: COLORS.card,
     borderTopLeftRadius: RADIUS.xl,
     borderTopRightRadius: RADIUS.xl,
+    borderWidth: 1,
     paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.lg,
     paddingBottom: SPACING.xxl + 16,
@@ -175,12 +215,10 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   jarSubtext: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.textTertiary,
     marginTop: 2,
   },
   closeBtn: {
@@ -192,29 +230,24 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textSecondary,
     letterSpacing: 0.6,
   },
   amountInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.cardSubtle,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   rupeePrefix: {
     fontSize: 24,
     fontWeight: '700',
-    color: COLORS.textPrimary,
     marginRight: 6,
   },
   amountInput: {
     flex: 1,
     fontSize: 26,
     fontWeight: '800',
-    color: COLORS.textPrimary,
     paddingVertical: SPACING.sm,
   },
   quickChipsRow: {
@@ -223,27 +256,21 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   chipButton: {
-    backgroundColor: COLORS.cardSubtle,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   chipText: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textSecondary,
   },
   textInput: {
-    backgroundColor: COLORS.cardSubtle,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.md,
     fontSize: 14,
-    color: COLORS.textPrimary,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -254,13 +281,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
     alignItems: 'center',
   },
   cancelText: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.textSecondary,
   },
   confirmBtn: {
     flex: 2,

@@ -18,6 +18,7 @@ import {
   Tag,
   Calendar,
   AlertTriangle,
+  HelpCircle,
 } from 'lucide-react-native';
 import { Expense } from '../types/expense';
 import { Task } from '../types/task';
@@ -38,6 +39,7 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({
   const { colors, isDark } = useTheme();
 
   const [text, setText] = useState('');
+  const [showHints, setShowHints] = useState(false);
   const [forcedType, setForcedType] = useState<QuickCaptureType | undefined>(undefined);
   const [confirmationToast, setConfirmationToast] = useState<{
     type: 'expense' | 'task';
@@ -179,7 +181,7 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({
           accessibilityLabel="Quick capture bar"
         />
 
-        {text.length > 0 && (
+        {text.length > 0 ? (
           <TouchableOpacity
             style={styles.clearBtn}
             onPress={() => {
@@ -190,6 +192,18 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({
             accessibilityLabel="Clear input"
           >
             <X size={15} color={colors.textTertiary} />
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.clearBtn}
+            onPress={() => setShowHints((prev) => !prev)}
+            accessibilityRole="button"
+            accessibilityLabel="Toggle quick capture examples"
+          >
+            <HelpCircle
+              size={15}
+              color={showHints ? colors.textAccent : colors.textTertiary}
+            />
           </TouchableOpacity>
         )}
 
@@ -214,6 +228,37 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({
           />
         </TouchableOpacity>
       </View>
+
+      {/* Tap-to-Try Examples when ? toggled */}
+      {showHints && text.trim().length === 0 && (
+        <View style={styles.previewContainer}>
+          {[
+            'Lunch ₹180 upi',
+            'Movie & snacks ₹350 #enjoy',
+            'Submit lab report tomorrow !high #gitam',
+          ].map((sample) => (
+            <TouchableOpacity
+              key={sample}
+              activeOpacity={0.7}
+              style={[
+                styles.detailPill,
+                {
+                  backgroundColor: colors.cardSubtle,
+                  borderColor: colors.border,
+                },
+              ]}
+              onPress={() => {
+                setText(sample);
+                setShowHints(false);
+              }}
+            >
+              <Text style={[styles.detailPillText, { color: colors.textAccent }]}>
+                + {sample}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
 
       {/* Confirmation Toast Pill */}
       {confirmationToast && (

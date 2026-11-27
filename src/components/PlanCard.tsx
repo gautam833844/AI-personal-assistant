@@ -2,7 +2,8 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Calendar, CheckCircle2, ChevronRight } from 'lucide-react-native';
 import { Plan } from '../types/plan';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface PlanCardProps {
   plan: Plan;
@@ -10,6 +11,7 @@ interface PlanCardProps {
 }
 
 export const PlanCard: React.FC<PlanCardProps> = ({ plan, onPress }) => {
+  const { colors, isDark } = useTheme();
   const totalTasks = plan.tasks.length;
   const completedTasks = plan.tasks.filter((t) => t.completed).length;
   const calculatedProgress =
@@ -19,49 +21,79 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, onPress }) => {
   return (
     <TouchableOpacity
       activeOpacity={0.75}
-      style={[styles.card, isDone && styles.cardCompleted]}
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: isDone ? colors.successBorder : colors.border,
+        },
+      ]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`View plan ${plan.name}`}
     >
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
-          <Text style={[styles.title, isDone && styles.titleCompleted]}>
+          <Text
+            style={[
+              styles.title,
+              { color: isDone ? colors.textSecondary : colors.textPrimary },
+            ]}
+          >
             {plan.name}
           </Text>
           {isDone ? (
-            <View style={styles.completedBadge}>
-              <CheckCircle2 size={12} color={COLORS.textSuccess} />
-              <Text style={styles.completedBadgeText}>Completed</Text>
+            <View
+              style={[
+                styles.completedBadge,
+                {
+                  backgroundColor: isDark ? 'rgba(52, 211, 153, 0.15)' : colors.successSoft,
+                  borderColor: colors.successBorder,
+                },
+              ]}
+            >
+              <CheckCircle2 size={12} color={colors.textSuccess} />
+              <Text style={[styles.completedBadgeText, { color: colors.textSuccess }]}>
+                Completed
+              </Text>
             </View>
           ) : null}
         </View>
-        <ChevronRight size={18} color={COLORS.textTertiary} />
+        <ChevronRight size={18} color={colors.textTertiary} />
       </View>
 
       {/* Meta Row: Target Date & Task Count */}
       <View style={styles.metaRow}>
         <View style={styles.metaItem}>
-          <Calendar size={13} color={COLORS.textSecondary} />
-          <Text style={styles.metaText}>Target: {plan.targetDate}</Text>
+          <Calendar size={13} color={colors.textSecondary} />
+          <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+            Target: {plan.targetDate}
+          </Text>
         </View>
-        <Text style={styles.taskCountText}>
+        <Text style={[styles.taskCountText, { color: colors.textSecondary }]}>
           {completedTasks}/{totalTasks} tasks
         </Text>
       </View>
 
       {/* Progress Bar & Percentage */}
       <View style={styles.progressSection}>
-        <View style={styles.progressBarTrack}>
+        <View style={[styles.progressBarTrack, { backgroundColor: colors.cardSubtle }]}>
           <View
             style={[
               styles.progressBarFill,
-              { width: `${calculatedProgress}%` },
-              isDone && styles.progressBarFillCompleted,
+              {
+                width: `${calculatedProgress}%`,
+                backgroundColor: isDone ? colors.textSuccess : colors.textAccent,
+              },
             ]}
           />
         </View>
-        <Text style={[styles.progressPercentage, isDone && styles.progressPercentageCompleted]}>
+        <Text
+          style={[
+            styles.progressPercentage,
+            { color: isDone ? colors.textSuccess : colors.textAccent },
+          ]}
+        >
           {calculatedProgress}%
         </Text>
       </View>
@@ -71,21 +103,15 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, onPress }) => {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     gap: SPACING.md,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
+    shadowOpacity: 0.03,
     shadowRadius: 4,
     elevation: 1,
-  },
-  cardCompleted: {
-    backgroundColor: '#fbfcfd',
-    borderColor: '#dcfce7',
   },
   headerRow: {
     flexDirection: 'row',
@@ -102,26 +128,19 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16.5,
     fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  titleCompleted: {
-    color: COLORS.textSecondary,
   },
   completedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: COLORS.successSoft,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: '#dcfce7',
   },
   completedBadgeText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: COLORS.textSuccess,
   },
   metaRow: {
     flexDirection: 'row',
@@ -136,12 +155,10 @@ const styles = StyleSheet.create({
   metaText: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textSecondary,
   },
   taskCountText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.textSecondary,
   },
   progressSection: {
     flexDirection: 'row',
@@ -151,26 +168,17 @@ const styles = StyleSheet.create({
   progressBarTrack: {
     flex: 1,
     height: 8,
-    backgroundColor: COLORS.cardSubtle,
     borderRadius: RADIUS.full,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: COLORS.textAccent,
     borderRadius: RADIUS.full,
-  },
-  progressBarFillCompleted: {
-    backgroundColor: COLORS.textSuccess,
   },
   progressPercentage: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.textAccent,
     width: 38,
     textAlign: 'right',
-  },
-  progressPercentageCompleted: {
-    color: COLORS.textSuccess,
   },
 });

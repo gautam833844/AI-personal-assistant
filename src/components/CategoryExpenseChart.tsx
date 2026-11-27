@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
-import { Expense, ExpenseCategory, normalizeCategory } from '../types/expense';
+import { Expense, normalizeCategory } from '../types/expense';
 import { RADIUS, SPACING } from '../constants/theme';
 import { formatINR } from '../utils/formatCurrency';
 import { useTheme } from '../context/ThemeContext';
@@ -9,6 +9,8 @@ import { CATEGORY_THEME } from './AddExpenseModal';
 
 interface CategoryExpenseChartProps {
   expenses: Expense[];
+  selectedCategory?: string | null;
+  onSelectCategory?: (category: string | null) => void;
 }
 
 export const CATEGORY_COLORS: Record<string, string> = {
@@ -29,7 +31,11 @@ export const CATEGORY_COLORS: Record<string, string> = {
   'Education': '#6366f1',
 };
 
-export const CategoryExpenseChart: React.FC<CategoryExpenseChartProps> = ({ expenses }) => {
+export const CategoryExpenseChart: React.FC<CategoryExpenseChartProps> = ({
+  expenses,
+  selectedCategory = null,
+  onSelectCategory,
+}) => {
   const { colors, isDark } = useTheme();
 
   // Aggregate expenses by normalized canonical category
@@ -70,7 +76,7 @@ export const CategoryExpenseChart: React.FC<CategoryExpenseChartProps> = ({ expe
         </Text>
         <View style={styles.emptyWrap}>
           <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
-            No expenses logged yet this month
+            No expenses logged for this period
           </Text>
         </View>
       </View>
@@ -85,9 +91,16 @@ export const CategoryExpenseChart: React.FC<CategoryExpenseChartProps> = ({ expe
       ]}
     >
       <View style={styles.headerRow}>
-        <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
-          Category Breakdown
-        </Text>
+        <View>
+          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+            Category Breakdown
+          </Text>
+          {onSelectCategory && (
+            <Text style={[styles.tapHint, { color: colors.textTertiary }]}>
+              Tap a category to filter list
+            </Text>
+          )}
+        </View>
         <Text
           style={[
             styles.totalBadge,
@@ -102,12 +115,7 @@ export const CategoryExpenseChart: React.FC<CategoryExpenseChartProps> = ({ expe
       </View>
 
       {/* Stacked Proportional Bar via SVG */}
-      <View
-        style={[
-          styles.svgContainer,
-          { backgroundColor: colors.cardSubtle },
-        ]}
-      >
+      <View style={[styles.svgContainer, { backgroundColor: colors.cardSubtle }]}>
         <Svg width="100%" height={12}>
           {(() => {
             let accumulatedPercent = 0;
@@ -123,7 +131,18 @@ export const CategoryExpenseChart: React.FC<CategoryExpenseChartProps> = ({ expe
                   width={width}
                   height="12"
                   fill={item.color}
-                  rx={index === 0 && sortedCategories.length === 1 ? 6 : index === 0 ? 6 : index === sortedCategories.length - 1 ? 6 : 0}
+                  opacity={
+                    selectedCategory && selectedCategory !== item.category ? 0.35 : 1
+                  }
+                  rx={
+                    index === 0 && sortedCategories.length === 1
+                      ? 6
+                      : index === 0
+                      ? 6
+                      : index === sortedCategories.length - 1
+                      ? 6
+                      : 0
+                  }
                 />
               );
             });
@@ -133,28 +152,54 @@ export const CategoryExpenseChart: React.FC<CategoryExpenseChartProps> = ({ expe
 
       {/* Category List Details */}
       <View style={styles.categoryList}>
-        {sortedCategories.map((item) => (
-          <View key={item.category} style={styles.categoryRow}>
-            <View style={styles.categoryInfo}>
-              <View style={[styles.colorDot, { backgroundColor: item.color }]} />
-              <Text style={styles.categoryIcon}>{item.icon}</Text>
-              <Text
-                style={[styles.categoryName, { color: colors.textPrimary }]}
-                numberOfLines={1}
-              >
-                {item.category}
-              </Text>
-            </View>
-            <View style={styles.amountWrap}>
-              <Text style={[styles.categoryAmount, { color: colors.textPrimary }]}>
-                {formatINR(item.amount)}
-              </Text>
-              <Text style={[styles.categoryPercent, { color: colors.textTertiary }]}>
-                {item.percent}%
-              </Text>
-            </View>
-          </View>
-        ))}
+        {sortedCategories.map((item) => {
+          const isSelected = selectedCategory === item.category;
+          return (
+            <TouchableOpacity
+              key={item.category}
+              activeOpacity={onSelectCategory ? 0.7 : 1}
+              disabled={!onSelectCategory}
+              onPress={() =>
+                onSelectCategory?.(isSelected ? null : item.category)
+              }
+              style={[
+                styles.categoryRow,
+                isSelected && {
+                  backgroundColor: isDark
+                    ? `${item.color}22`
+                    : `${item.color}14`,
+                  borderColor: item.color,
+                  borderWidth: 1,
+                },
+              ]}
+            >
+              <View style={styles.categoryInfo}>
+                <View style={[styles.colorDot, { backgroundColor: item.color }]} />
+                <Text style={styles.categoryIcon}>{item.icon}</Text>
+                <Text
+                  style={[
+                    styles.categoryName,
+                    {
+                      color: isSelected ? item.color : colors.textPrimary,
+                      fontWeight: isSelected ? '700' : '600',
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {item.category}
+                </Text>
+              </View>
+              <View style={styles.amountWrap}>
+                <Text style={[styles.categoryAmount, { color: colors.textPrimary }]}>
+                  {formatINR(item.amount)}
+                </Text>
+                <Text style={[styles.categoryPercent, { color: colors.textTertiary }]}>
+                  {item.percent}%
+                </Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
@@ -181,6 +226,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
+  tapHint: {
+    fontSize: 11,
+    marginTop: 1,
+  },
   totalBadge: {
     fontSize: 12,
     fontWeight: '700',
@@ -193,12 +242,17 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   categoryList: {
-    gap: SPACING.sm,
+    gap: 6,
   },
   categoryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   categoryInfo: {
     flexDirection: 'row',
@@ -216,7 +270,6 @@ const styles = StyleSheet.create({
   },
   categoryName: {
     fontSize: 13,
-    fontWeight: '600',
     flex: 1,
   },
   amountWrap: {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -35,7 +35,8 @@ import {
   ResponseStyle,
   ThemePreference,
 } from '../types/profile';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING, ThemeColors } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface ProfileScreenProps {
   profile: Profile;
@@ -48,6 +49,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onBack,
   onSaveProfile,
 }) => {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [isEditing, setIsEditing] = useState(false);
 
   // Form State
@@ -172,9 +175,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           accessibilityLabel={isEditing ? 'Cancel editing' : 'Back to More'}
         >
           {isEditing ? (
-            <X size={20} color={COLORS.textSecondary} />
+            <X size={20} color={colors.textSecondary} />
           ) : (
-            <ArrowLeft size={20} color={COLORS.textPrimary} />
+            <ArrowLeft size={20} color={colors.textPrimary} />
           )}
         </TouchableOpacity>
 
@@ -201,7 +204,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </>
           ) : (
             <>
-              <Edit3 size={15} color={COLORS.textAccent} />
+              <Edit3 size={15} color={colors.textAccent} />
               <Text style={styles.editBtnText}>Edit</Text>
             </>
           )}
@@ -228,7 +231,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             )}
             {Boolean(location) && (
               <View style={styles.heroLocationRow}>
-                <MapPin size={12} color={COLORS.textTertiary} />
+                <MapPin size={12} color={colors.textTertiary} />
                 <Text style={styles.heroLocation}>{location}</Text>
               </View>
             )}
@@ -250,7 +253,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={name}
                     onChangeText={setName}
                     placeholder="Enter your full name"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                   />
                 </View>
 
@@ -261,7 +264,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={preferredName}
                     onChangeText={setPreferredName}
                     placeholder="e.g. Gautam"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                   />
                 </View>
 
@@ -272,7 +275,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={email}
                     onChangeText={setEmail}
                     placeholder="e.g. name@example.com"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     keyboardType="email-address"
                     autoCapitalize="none"
                   />
@@ -285,7 +288,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={phone}
                     onChangeText={setPhone}
                     placeholder="e.g. +91 98765 43210"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     keyboardType="phone-pad"
                   />
                 </View>
@@ -297,7 +300,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={location}
                     onChangeText={setLocation}
                     placeholder="e.g. Hyderabad, India"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                   />
                 </View>
 
@@ -308,7 +311,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={bio}
                     onChangeText={setBio}
                     placeholder="Short bio about yourself..."
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     multiline
                     numberOfLines={3}
                   />
@@ -318,7 +321,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <View style={styles.infoList}>
                 <View style={styles.infoRow}>
                   <View style={styles.iconBox}>
-                    <User size={16} color={COLORS.textAccent} />
+                    <User size={16} color={colors.textAccent} />
                   </View>
                   <View style={styles.infoContent}>
                     <Text style={styles.infoLabel}>Name</Text>
@@ -330,7 +333,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
                 <View style={styles.infoRow}>
                   <View style={styles.iconBox}>
-                    <User size={16} color={COLORS.textSecondary} />
+                    <User size={16} color={colors.textSecondary} />
                   </View>
                   <View style={styles.infoContent}>
                     <Text style={styles.infoLabel}>Preferred Name</Text>
@@ -344,7 +347,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
                 <View style={styles.infoRow}>
                   <View style={styles.iconBox}>
-                    <Mail size={16} color={COLORS.textSecondary} />
+                    <Mail size={16} color={colors.textSecondary} />
                   </View>
                   <View style={styles.infoContent}>
                     <Text style={styles.infoLabel}>Email</Text>
@@ -356,7 +359,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
                 <View style={styles.infoRow}>
                   <View style={styles.iconBox}>
-                    <Phone size={16} color={COLORS.textSecondary} />
+                    <Phone size={16} color={colors.textSecondary} />
                   </View>
                   <View style={styles.infoContent}>
                     <Text style={styles.infoLabel}>Phone</Text>
@@ -368,7 +371,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
                 <View style={styles.infoRow}>
                   <View style={styles.iconBox}>
-                    <MapPin size={16} color={COLORS.textSecondary} />
+                    <MapPin size={16} color={colors.textSecondary} />
                   </View>
                   <View style={styles.infoContent}>
                     <Text style={styles.infoLabel}>Location</Text>
@@ -383,7 +386,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     <View style={styles.divider} />
                     <View style={styles.infoRow}>
                       <View style={styles.iconBox}>
-                        <FileText size={16} color={COLORS.textSecondary} />
+                        <FileText size={16} color={colors.textSecondary} />
                       </View>
                       <View style={styles.infoContent}>
                         <Text style={styles.infoLabel}>Bio</Text>
@@ -412,7 +415,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={college}
                     onChangeText={setCollege}
                     placeholder="e.g. Engineering Institute of Technology"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                   />
                 </View>
 
@@ -423,7 +426,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={degree}
                     onChangeText={setDegree}
                     placeholder="e.g. B.Tech"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                   />
                 </View>
 
@@ -434,7 +437,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={branch}
                     onChangeText={setBranch}
                     placeholder="e.g. Computer Science and Engineering"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                   />
                 </View>
 
@@ -445,7 +448,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={graduationYear}
                     onChangeText={setGraduationYear}
                     placeholder="e.g. 2027"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     keyboardType="numeric"
                   />
                 </View>
@@ -512,7 +515,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     value={assistantName}
                     onChangeText={setAssistantName}
                     placeholder="e.g. Atlas"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                   />
                 </View>
 
@@ -606,7 +609,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             ) : (
               <View style={styles.infoList}>
                 <View style={styles.infoRow}>
-                  <View style={[styles.iconBox, { backgroundColor: '#faf5ff' }]}>
+                  <View style={[styles.iconBox, { backgroundColor: isDark ? '#2c134d' : '#faf5ff' }]}>
                     <Sparkles size={16} color="#9333ea" />
                   </View>
                   <View style={styles.infoContent}>
@@ -620,7 +623,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <View style={styles.divider} />
 
                 <View style={styles.infoRow}>
-                  <View style={[styles.iconBox, { backgroundColor: '#faf5ff' }]}>
+                  <View style={[styles.iconBox, { backgroundColor: isDark ? '#2c134d' : '#faf5ff' }]}>
                     <Globe size={16} color="#9333ea" />
                   </View>
                   <View style={styles.infoContent}>
@@ -634,7 +637,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <View style={styles.divider} />
 
                 <View style={styles.infoRow}>
-                  <View style={[styles.iconBox, { backgroundColor: '#faf5ff' }]}>
+                  <View style={[styles.iconBox, { backgroundColor: isDark ? '#2c134d' : '#faf5ff' }]}>
                     <MessageSquare size={16} color="#9333ea" />
                   </View>
                   <View style={styles.infoContent}>
@@ -648,7 +651,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <View style={styles.divider} />
 
                 <View style={styles.infoRow}>
-                  <View style={[styles.iconBox, { backgroundColor: '#faf5ff' }]}>
+                  <View style={[styles.iconBox, { backgroundColor: isDark ? '#2c134d' : '#faf5ff' }]}>
                     <SunMoon size={16} color="#9333ea" />
                   </View>
                   <View style={styles.infoContent}>
@@ -667,10 +670,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bgApp,
+    backgroundColor: colors.bgApp,
   },
   header: {
     flexDirection: 'row',
@@ -684,9 +687,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -697,12 +700,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: COLORS.textPrimary,
+    color: colors.textPrimary,
   },
   headerSubtitle: {
     fontSize: 12.5,
     fontWeight: '500',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   headerActionBtn: {
     flexDirection: 'row',
@@ -711,17 +714,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.accentSoft,
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   headerSaveBtn: {
-    backgroundColor: COLORS.textAccent,
+    backgroundColor: colors.textAccent,
   },
   editBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.textAccent,
+    color: colors.textAccent,
   },
   saveBtnText: {
     fontSize: 13,
@@ -738,17 +741,17 @@ const styles = StyleSheet.create({
     gap: SPACING.xl,
   },
   heroCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
+    shadowOpacity: 0.03,
     shadowRadius: 3,
     elevation: 1,
   },
@@ -756,7 +759,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.textAccent,
+    backgroundColor: colors.textAccent,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -773,12 +776,12 @@ const styles = StyleSheet.create({
   heroName: {
     fontSize: 17,
     fontWeight: '700',
-    color: COLORS.textPrimary,
+    color: colors.textPrimary,
   },
   heroSub: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   heroLocationRow: {
     flexDirection: 'row',
@@ -788,7 +791,7 @@ const styles = StyleSheet.create({
   },
   heroLocation: {
     fontSize: 12,
-    color: COLORS.textTertiary,
+    color: colors.textTertiary,
   },
   section: {
     gap: SPACING.sm,
@@ -796,18 +799,18 @@ const styles = StyleSheet.create({
   sectionHeaderTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     letterSpacing: 0.6,
   },
   card: {
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
+    shadowOpacity: 0.03,
     shadowRadius: 3,
     elevation: 1,
   },
@@ -823,7 +826,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
+    backgroundColor: colors.cardSubtle,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 2,
@@ -835,19 +838,19 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   infoValue: {
     fontSize: 14.5,
     fontWeight: '500',
-    color: COLORS.textPrimary,
+    color: colors.textPrimary,
     lineHeight: 20,
   },
   divider: {
     height: 1,
-    backgroundColor: COLORS.borderSubtle,
+    backgroundColor: colors.borderSubtle,
   },
   formFields: {
     gap: 14,
@@ -858,18 +861,18 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     letterSpacing: 0.5,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: 9,
     fontSize: 14,
-    color: COLORS.textPrimary,
-    backgroundColor: '#fafbfc',
+    color: colors.textPrimary,
+    backgroundColor: colors.cardSubtle,
   },
   textArea: {
     minHeight: 64,
@@ -884,20 +887,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
+    backgroundColor: colors.cardSubtle,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   chipActive: {
-    backgroundColor: COLORS.accentSoft,
-    borderColor: COLORS.textAccent,
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.textAccent,
   },
   chipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   chipTextActive: {
-    color: COLORS.textAccent,
+    color: colors.textAccent,
   },
 });

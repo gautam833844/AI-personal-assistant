@@ -5,18 +5,21 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
-  TouchableWithoutFeedback,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
 } from 'react-native';
 import { PriorityType, TaskDateCategory, Task, RecurrenceInterval } from '../types/task';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface AddTaskModalProps {
   visible: boolean;
   onClose: () => void;
   onAddTask: (task: Omit<Task, 'id' | 'completed'>) => void;
+  fixedDateLabel?: string;
 }
 
 const COMMON_TAGS = ['#college', '#bills', '#work', '#personal'];
@@ -31,7 +34,9 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   visible,
   onClose,
   onAddTask,
+  fixedDateLabel,
 }) => {
+  const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [dateCategory, setDateCategory] = useState<TaskDateCategory>('today');
   const [time, setTime] = useState('');
@@ -44,6 +49,16 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
+  };
+
+  const resetFields = () => {
+    setTitle('');
+    setDateCategory('today');
+    setTime('');
+    setPriority('normal');
+    setSelectedTags([]);
+    setRecurrence('none');
+    setAmountStr('');
   };
 
   const handleSave = () => {
@@ -62,23 +77,12 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
       amount: !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount : undefined,
     });
 
-    // Reset fields
-    setTitle('');
-    setDateCategory('today');
-    setTime('');
-    setPriority('normal');
-    setSelectedTags([]);
-    setRecurrence('none');
-    setAmountStr('');
+    resetFields();
     onClose();
   };
 
   const handleCancel = () => {
-    setTitle('');
-    setTime('');
-    setSelectedTags([]);
-    setRecurrence('none');
-    setAmountStr('');
+    resetFields();
     onClose();
   };
 
@@ -89,45 +93,92 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
       animationType="fade"
       onRequestClose={handleCancel}
     >
-      <TouchableWithoutFeedback onPress={handleCancel}>
-        <View style={styles.overlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.keyboardContainer}
+      <Pressable style={styles.overlay} onPress={handleCancel}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardContainer}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
           >
-            <TouchableWithoutFeedback>
-              <View style={styles.modalCard}>
-                <Text style={styles.modalTitle}>New Task</Text>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+              New Task
+            </Text>
 
-                {/* Task Title Input */}
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>TASK NAME</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="e.g., Prepare Presentation"
-                    placeholderTextColor={COLORS.textTertiary}
-                    value={title}
-                    onChangeText={setTitle}
-                    autoFocus
-                  />
-                </View>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.scrollBody}
+              contentContainerStyle={styles.scrollContent}
+            >
+              {/* Task Title Input */}
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  TASK NAME
+                </Text>
+                <TextInput
+                  style={[
+                    styles.textInput,
+                    {
+                      borderColor: colors.border,
+                      color: colors.textPrimary,
+                      backgroundColor: colors.cardSubtle,
+                    },
+                  ]}
+                  placeholder="e.g., Prepare Presentation"
+                  placeholderTextColor={colors.textTertiary}
+                  value={title}
+                  onChangeText={setTitle}
+                  autoFocus
+                />
+              </View>
 
-                {/* Date Selector */}
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>DATE</Text>
+              {/* Date Selector */}
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  DATE
+                </Text>
+                {fixedDateLabel ? (
+                  <View
+                    style={[
+                      styles.segmentButton,
+                      {
+                        backgroundColor: colors.accentSoft,
+                        borderColor: colors.textAccent,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.segmentText, { color: colors.textAccent }]}>
+                      Scheduled for {fixedDateLabel}
+                    </Text>
+                  </View>
+                ) : (
                   <View style={styles.segmentedRow}>
                     <TouchableOpacity
                       activeOpacity={0.7}
                       style={[
                         styles.segmentButton,
-                        dateCategory === 'today' && styles.segmentButtonActive,
+                        { backgroundColor: colors.cardSubtle },
+                        dateCategory === 'today' && {
+                          backgroundColor: colors.accentSoft,
+                          borderColor: colors.textAccent,
+                        },
                       ]}
                       onPress={() => setDateCategory('today')}
                     >
                       <Text
                         style={[
                           styles.segmentText,
-                          dateCategory === 'today' && styles.segmentTextActive,
+                          {
+                            color:
+                              dateCategory === 'today'
+                                ? colors.textAccent
+                                : colors.textSecondary,
+                          },
                         ]}
                       >
                         Today
@@ -137,130 +188,201 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                       activeOpacity={0.7}
                       style={[
                         styles.segmentButton,
-                        dateCategory === 'upcoming' && styles.segmentButtonActive,
+                        { backgroundColor: colors.cardSubtle },
+                        dateCategory === 'upcoming' && {
+                          backgroundColor: colors.accentSoft,
+                          borderColor: colors.textAccent,
+                        },
                       ]}
                       onPress={() => setDateCategory('upcoming')}
                     >
                       <Text
                         style={[
                           styles.segmentText,
-                          dateCategory === 'upcoming' && styles.segmentTextActive,
+                          {
+                            color:
+                              dateCategory === 'upcoming'
+                                ? colors.textAccent
+                                : colors.textSecondary,
+                          },
                         ]}
                       >
                         Tomorrow
                       </Text>
                     </TouchableOpacity>
                   </View>
-                </View>
+                )}
+              </View>
 
-                {/* Optional Time Input */}
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>TIME (OPTIONAL)</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    placeholder="e.g., 6:00 PM"
-                    placeholderTextColor={COLORS.textTertiary}
-                    value={time}
-                    onChangeText={setTime}
-                  />
-                </View>
-
-                {/* Priority Selector */}
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>PRIORITY</Text>
-                  <View style={styles.segmentedRow}>
-                    {(['low', 'normal', 'high'] as PriorityType[]).map((p) => {
-                      const isSelected = priority === p;
-                      return (
-                        <TouchableOpacity
-                          key={p}
-                          activeOpacity={0.7}
-                          style={[
-                            styles.segmentButton,
-                            isSelected && styles.segmentButtonActive,
-                          ]}
-                          onPress={() => setPriority(p)}
-                        >
-                          <Text
-                            style={[
-                              styles.segmentText,
-                              isSelected && styles.segmentTextActive,
-                            ]}
-                          >
-                            {p.charAt(0).toUpperCase() + p.slice(1)}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                {/* Tags Selector */}
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>TAGS (OPTIONAL)</Text>
-                  <View style={styles.tagsRow}>
-                    {COMMON_TAGS.map((tag) => {
-                      const isSelected = selectedTags.includes(tag);
-                      return (
-                        <TouchableOpacity
-                          key={tag}
-                          activeOpacity={0.7}
-                          style={[styles.tagChip, isSelected && styles.tagChipSelected]}
-                          onPress={() => toggleTag(tag)}
-                        >
-                          <Text style={[styles.tagText, isSelected && styles.tagTextSelected]}>
-                            {tag}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                {/* Recurrence Selector */}
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>RECURRENCE</Text>
-                  <View style={styles.segmentedRow}>
-                    {RECURRENCE_OPTIONS.map((item) => {
-                      const isSelected = recurrence === item.id;
-                      return (
-                        <TouchableOpacity
-                          key={item.id}
-                          activeOpacity={0.7}
-                          style={[
-                            styles.segmentButton,
-                            isSelected && styles.segmentButtonActive,
-                          ]}
-                          onPress={() => setRecurrence(item.id)}
-                        >
-                          <Text
-                            style={[
-                              styles.segmentText,
-                              isSelected && styles.segmentTextActive,
-                            ]}
-                          >
-                            {item.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                {/* Optional Bill Amount if bills tag or recurring */}
-                {(selectedTags.includes('#bills') || recurrence === 'monthly') && (
+                  {/* Optional Time Input */}
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>BILL AMOUNT (₹ OPTIONAL)</Text>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                      TIME (OPTIONAL)
+                    </Text>
                     <TextInput
-                      style={styles.textInput}
-                      placeholder="e.g. 850"
-                      placeholderTextColor={COLORS.textTertiary}
-                      value={amountStr}
-                      onChangeText={setAmountStr}
-                      keyboardType="numeric"
+                      style={[
+                        styles.textInput,
+                        {
+                          borderColor: colors.border,
+                          color: colors.textPrimary,
+                          backgroundColor: colors.cardSubtle,
+                        },
+                      ]}
+                      placeholder="e.g., 6:00 PM"
+                      placeholderTextColor={colors.textTertiary}
+                      value={time}
+                      onChangeText={setTime}
                     />
                   </View>
-                )}
+
+                  {/* Priority Selector */}
+                  <View style={styles.fieldGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                      PRIORITY
+                    </Text>
+                    <View style={styles.segmentedRow}>
+                      {(['low', 'normal', 'high'] as PriorityType[]).map((p) => {
+                        const isSelected = priority === p;
+                        return (
+                          <TouchableOpacity
+                            key={p}
+                            activeOpacity={0.7}
+                            style={[
+                              styles.segmentButton,
+                              { backgroundColor: colors.cardSubtle },
+                              isSelected && {
+                                backgroundColor: colors.accentSoft,
+                                borderColor: colors.textAccent,
+                              },
+                            ]}
+                            onPress={() => setPriority(p)}
+                          >
+                            <Text
+                              style={[
+                                styles.segmentText,
+                                {
+                                  color: isSelected
+                                    ? colors.textAccent
+                                    : colors.textSecondary,
+                                },
+                              ]}
+                            >
+                              {p.charAt(0).toUpperCase() + p.slice(1)}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Tags Selector */}
+                  <View style={styles.fieldGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                      TAGS (OPTIONAL)
+                    </Text>
+                    <View style={styles.tagsRow}>
+                      {COMMON_TAGS.map((tag) => {
+                        const isSelected = selectedTags.includes(tag);
+                        return (
+                          <TouchableOpacity
+                            key={tag}
+                            activeOpacity={0.7}
+                            style={[
+                              styles.tagChip,
+                              {
+                                backgroundColor: isSelected
+                                  ? colors.accentSoft
+                                  : colors.cardSubtle,
+                                borderColor: isSelected
+                                  ? colors.textAccent
+                                  : colors.border,
+                              },
+                            ]}
+                            onPress={() => toggleTag(tag)}
+                          >
+                            <Text
+                              style={[
+                                styles.tagText,
+                                {
+                                  color: isSelected
+                                    ? colors.textAccent
+                                    : colors.textSecondary,
+                                  fontWeight: isSelected ? '700' : '600',
+                                },
+                              ]}
+                            >
+                              {tag}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Recurrence Selector */}
+                  <View style={styles.fieldGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                      RECURRENCE
+                    </Text>
+                    <View style={styles.segmentedRow}>
+                      {RECURRENCE_OPTIONS.map((item) => {
+                        const isSelected = recurrence === item.id;
+                        return (
+                          <TouchableOpacity
+                            key={item.id}
+                            activeOpacity={0.7}
+                            style={[
+                              styles.segmentButton,
+                              { backgroundColor: colors.cardSubtle },
+                              isSelected && {
+                                backgroundColor: colors.accentSoft,
+                                borderColor: colors.textAccent,
+                              },
+                            ]}
+                            onPress={() => setRecurrence(item.id)}
+                          >
+                            <Text
+                              style={[
+                                styles.segmentText,
+                                {
+                                  color: isSelected
+                                    ? colors.textAccent
+                                    : colors.textSecondary,
+                                },
+                              ]}
+                            >
+                              {item.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Optional Bill Amount if bills tag or recurring */}
+                  {(selectedTags.includes('#bills') || recurrence === 'monthly') && (
+                    <View style={styles.fieldGroup}>
+                      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                        BILL AMOUNT (₹ OPTIONAL)
+                      </Text>
+                      <TextInput
+                        style={[
+                          styles.textInput,
+                          {
+                            borderColor: colors.border,
+                            color: colors.textPrimary,
+                            backgroundColor: colors.cardSubtle,
+                          },
+                        ]}
+                        placeholder="e.g. 850"
+                        placeholderTextColor={colors.textTertiary}
+                        value={amountStr}
+                        onChangeText={setAmountStr}
+                        keyboardType="numeric"
+                      />
+                    </View>
+                  )}
+                </ScrollView>
 
                 {/* Actions */}
                 <View style={styles.actionRow}>
@@ -269,13 +391,18 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                     style={styles.cancelButton}
                     onPress={handleCancel}
                   >
-                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                    <Text
+                      style={[styles.cancelButtonText, { color: colors.textSecondary }]}
+                    >
+                      Cancel
+                    </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     activeOpacity={0.7}
                     style={[
                       styles.submitButton,
+                      { backgroundColor: colors.textAccent },
                       !title.trim() && styles.submitButtonDisabled,
                     ]}
                     onPress={handleSave}
@@ -284,11 +411,9 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                     <Text style={styles.submitButtonText}>Add Task</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
-            </TouchableWithoutFeedback>
+            </Pressable>
           </KeyboardAvoidingView>
-        </View>
-      </TouchableWithoutFeedback>
+      </Pressable>
     </Modal>
   );
 };
@@ -296,30 +421,37 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: SPACING.xl,
   },
   keyboardContainer: {
     width: '100%',
-    maxWidth: 400,
+    maxWidth: 420,
+    maxHeight: '88%',
   },
   modalCard: {
-    backgroundColor: COLORS.card,
     borderRadius: RADIUS.xl,
+    borderWidth: 1,
     padding: SPACING.xl,
-    gap: SPACING.lg,
-    shadowColor: COLORS.textPrimary,
+    gap: SPACING.md,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.2,
     shadowRadius: 20,
     elevation: 8,
   },
   modalTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.textPrimary,
+  },
+  scrollBody: {
+    maxHeight: 420,
+  },
+  scrollContent: {
+    gap: SPACING.md,
+    paddingBottom: SPACING.xs,
   },
   fieldGroup: {
     gap: 6,
@@ -327,18 +459,14 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: COLORS.textSecondary,
     letterSpacing: 0.6,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     fontSize: 14.5,
-    color: COLORS.textPrimary,
-    backgroundColor: '#fafbfc',
   },
   segmentedRow: {
     flexDirection: 'row',
@@ -348,23 +476,14 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 9,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
     borderWidth: 1,
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentButtonActive: {
-    backgroundColor: COLORS.accentSoft,
-    borderColor: COLORS.textAccent,
-  },
   segmentText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  segmentTextActive: {
-    color: COLORS.textAccent,
   },
   actionRow: {
     flexDirection: 'row',
@@ -382,10 +501,8 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.textSecondary,
   },
   submitButton: {
-    backgroundColor: COLORS.textAccent,
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: RADIUS.md,
@@ -409,21 +526,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.cardSubtle,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  tagChipSelected: {
-    backgroundColor: COLORS.accentSoft,
-    borderColor: COLORS.textAccent,
   },
   tagText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  tagTextSelected: {
-    color: COLORS.textAccent,
-    fontWeight: '700',
   },
 });

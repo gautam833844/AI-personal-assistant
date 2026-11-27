@@ -1,5 +1,6 @@
 import { ExpenseCategory, PaymentMethod, normalizeCategory } from '../types/expense';
 import { PriorityType, TaskDateCategory } from '../types/task';
+import { getLocalDateString } from './dateUtils';
 
 export type QuickCaptureType = 'expense' | 'task';
 
@@ -257,7 +258,7 @@ export function parseQuickCapture(
       cleanTitle = cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
     }
 
-    const todayDate = new Date().toISOString().split('T')[0];
+    const todayDate = getLocalDateString();
 
     const parsedExpense: ParsedExpense = {
       type: 'expense',

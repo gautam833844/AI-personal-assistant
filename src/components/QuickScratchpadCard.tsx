@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
 import { StickyNote, Check, Trash2 } from 'lucide-react-native';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface QuickScratchpadCardProps {
   initialText: string;
@@ -12,6 +13,7 @@ export const QuickScratchpadCard: React.FC<QuickScratchpadCardProps> = ({
   initialText,
   onSaveScratchpad,
 }) => {
+  const { colors, isDark } = useTheme();
   const [text, setText] = useState(initialText);
   const [isSaved, setIsSaved] = useState(true);
   const debounceTimerRef = useRef<any>(null);
@@ -41,22 +43,41 @@ export const QuickScratchpadCard: React.FC<QuickScratchpadCardProps> = ({
   };
 
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: isDark ? '#261f0d' : '#fffbeb',
+          borderColor: isDark ? '#5c4917' : '#fef08a',
+        },
+      ]}
+    >
       {/* Header */}
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
           <StickyNote size={17} color="#eab308" />
-          <Text style={styles.cardTitle}>Quick Scratchpad</Text>
+          <Text
+            style={[
+              styles.cardTitle,
+              { color: isDark ? '#fde047' : '#854d0e' },
+            ]}
+          >
+            Quick Scratchpad
+          </Text>
         </View>
 
         <View style={styles.rightActions}>
           {isSaved ? (
             <View style={styles.savedPill}>
-              <Check size={11} color="#16a34a" />
-              <Text style={styles.savedText}>Saved</Text>
+              <Check size={11} color={colors.textSuccess} />
+              <Text style={[styles.savedText, { color: colors.textSuccess }]}>
+                Saved
+              </Text>
             </View>
           ) : (
-            <Text style={styles.savingText}>Saving...</Text>
+            <Text style={[styles.savingText, { color: colors.textTertiary }]}>
+              Saving...
+            </Text>
           )}
 
           {text.trim().length > 0 && (
@@ -66,7 +87,7 @@ export const QuickScratchpadCard: React.FC<QuickScratchpadCardProps> = ({
               onPress={handleClear}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Trash2 size={13} color={COLORS.textTertiary} />
+              <Trash2 size={13} color={colors.textTertiary} />
             </TouchableOpacity>
           )}
         </View>
@@ -74,10 +95,10 @@ export const QuickScratchpadCard: React.FC<QuickScratchpadCardProps> = ({
 
       {/* Text Area */}
       <TextInput
-        style={styles.textInput}
+        style={[styles.textInput, { color: colors.textPrimary }]}
         multiline
         placeholder="Jot down quick thoughts, phone numbers, or grocery items..."
-        placeholderTextColor={COLORS.textTertiary}
+        placeholderTextColor={colors.textTertiary}
         value={text}
         onChangeText={handleChangeText}
         textAlignVertical="top"
@@ -88,12 +109,10 @@ export const QuickScratchpadCard: React.FC<QuickScratchpadCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#fffbeb', // Subtle warm yellow sticky-note tint
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     borderWidth: 1,
-    borderColor: '#fef08a',
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -113,7 +132,6 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#854d0e',
   },
   rightActions: {
     flexDirection: 'row',
@@ -128,21 +146,18 @@ const styles = StyleSheet.create({
   savedText: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: '#16a34a',
   },
   savingText: {
     fontSize: 10.5,
     fontWeight: '500',
-    color: COLORS.textTertiary,
   },
   clearBtn: {
     padding: 2,
   },
   textInput: {
     fontSize: 13.5,
-    color: COLORS.textPrimary,
-    minHeight: 65,
-    maxHeight: 140,
+    minHeight: 75,
+    maxHeight: 160,
     lineHeight: 20,
     padding: 0,
   },

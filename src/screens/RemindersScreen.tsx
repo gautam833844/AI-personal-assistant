@@ -10,7 +10,8 @@ import { Plus, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { ReminderCard } from '../components/ReminderCard';
 import { ReminderEditorModal } from '../components/ReminderEditorModal';
 import { Reminder, ReminderDateCategory } from '../types/reminder';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface RemindersScreenProps {
   onBack: () => void;
@@ -35,6 +36,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
   onDeleteReminder,
   onToggleCompleteReminder,
 }) => {
+  const { colors } = useTheme();
   const [selectedReminder, setSelectedReminder] = useState<Reminder | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isCompletedExpanded, setIsCompletedExpanded] = useState(true);
@@ -63,21 +65,26 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.bgApp }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
           activeOpacity={0.7}
-          style={styles.backBtn}
+          style={[
+            styles.backBtn,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
           onPress={onBack}
           accessibilityRole="button"
           accessibilityLabel="Back to More"
         >
-          <ArrowLeft size={20} color={COLORS.textPrimary} />
+          <ArrowLeft size={20} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Reminders</Text>
-          <Text style={styles.headerSubtitle}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+            Reminders
+          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
             {todayReminders.length + upcomingReminders.length} active reminders
           </Text>
         </View>
@@ -90,7 +97,9 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
       >
         {/* TODAY Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>TODAY</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            TODAY
+          </Text>
           {todayReminders.length > 0 ? (
             <View style={styles.reminderList}>
               {todayReminders.map((reminder) => (
@@ -106,15 +115,24 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               ))}
             </View>
           ) : (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>No reminders for today</Text>
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
+                No reminders for today
+              </Text>
             </View>
           )}
         </View>
 
         {/* UPCOMING Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>UPCOMING</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            UPCOMING
+          </Text>
           {upcomingReminders.length > 0 ? (
             <View style={styles.reminderList}>
               {upcomingReminders.map((reminder) => (
@@ -130,8 +148,15 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               ))}
             </View>
           ) : (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>No upcoming reminders</Text>
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
+                No upcoming reminders
+              </Text>
             </View>
           )}
         </View>
@@ -144,13 +169,13 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               style={styles.completedHeader}
               onPress={() => setIsCompletedExpanded((prev) => !prev)}
             >
-              <Text style={styles.sectionTitle}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
                 COMPLETED ({completedReminders.length})
               </Text>
               {isCompletedExpanded ? (
-                <ChevronUp size={16} color={COLORS.textSecondary} />
+                <ChevronUp size={16} color={colors.textSecondary} />
               ) : (
-                <ChevronDown size={16} color={COLORS.textSecondary} />
+                <ChevronDown size={16} color={colors.textSecondary} />
               )}
             </TouchableOpacity>
 
@@ -176,7 +201,10 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
       {/* Floating Action Button (+) */}
       <TouchableOpacity
         activeOpacity={0.8}
-        style={styles.fab}
+        style={[
+          styles.fab,
+          { backgroundColor: colors.textAccent, shadowColor: colors.textAccent },
+        ]}
         onPress={() => {
           setSelectedReminder(null);
           setIsEditorOpen(true);
@@ -206,7 +234,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     position: 'relative',
-    backgroundColor: COLORS.bgApp,
   },
   header: {
     flexDirection: 'row',
@@ -220,9 +247,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -232,12 +257,10 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   headerSubtitle: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textSecondary,
   },
   scrollView: {
     flex: 1,
@@ -254,7 +277,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textSecondary,
     letterSpacing: 0.6,
   },
   completedHeader: {
@@ -267,9 +289,7 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   emptyCard: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     padding: SPACING.lg,
     alignItems: 'center',
@@ -277,19 +297,16 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13.5,
-    color: COLORS.textTertiary,
   },
   fab: {
     position: 'absolute',
     right: SPACING.xl,
-    bottom: 80,
+    bottom: 84,
     width: 54,
     height: 54,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.textAccent,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: COLORS.textAccent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,

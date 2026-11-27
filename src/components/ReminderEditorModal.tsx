@@ -5,9 +5,9 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
   Alert,
-  TouchableWithoutFeedback,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -15,6 +15,7 @@ import {
 import { Trash2, X, Calendar } from 'lucide-react-native';
 import { Reminder, ReminderDateCategory } from '../types/reminder';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface ReminderEditorModalProps {
   visible: boolean;
@@ -36,6 +37,7 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
   onDelete,
   initialReminder,
 }) => {
+  const { colors, isDark } = useTheme();
   const [title, setTitle] = useState('');
   const [dateCategory, setDateCategory] = useState<ReminderDateCategory>('today');
   const [timeText, setTimeText] = useState('4:00 PM');
@@ -106,27 +108,28 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.keyboardContainer}
+      <Pressable style={styles.overlay} onPress={onClose}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardContainer}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.modalCard, { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }]}
           >
-            <TouchableWithoutFeedback>
-              <View style={styles.modalCard}>
-                {/* Header */}
-                <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>
-                    {isEditing ? 'Edit Reminder' : 'New Reminder'}
-                  </Text>
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    style={styles.closeBtn}
-                    onPress={onClose}
-                  >
-                    <X size={18} color={COLORS.textSecondary} />
-                  </TouchableOpacity>
-                </View>
+            {/* Header */}
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                {isEditing ? 'Edit Reminder' : 'New Reminder'}
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={[styles.closeBtn, { backgroundColor: colors.cardSubtle }]}
+                onPress={onClose}
+              >
+                <X size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
 
                 <ScrollView
                   style={styles.formScroll}
@@ -135,11 +138,11 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
                 >
                   {/* Title Field */}
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>REMINDER TITLE</Text>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>REMINDER TITLE</Text>
                     <TextInput
-                      style={styles.textInput}
+                      style={[styles.textInput, { backgroundColor: colors.cardSubtle, borderColor: colors.border, color: colors.textPrimary }]}
                       placeholder="e.g., Call supplier"
-                      placeholderTextColor={COLORS.textTertiary}
+                      placeholderTextColor={colors.textTertiary}
                       value={title}
                       onChangeText={setTitle}
                       autoFocus={!isEditing}
@@ -148,24 +151,25 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
 
                   {/* Date Selector */}
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>DATE</Text>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>DATE</Text>
                     <View style={styles.segmentedRow}>
                       <TouchableOpacity
                         activeOpacity={0.7}
                         style={[
                           styles.segmentButton,
-                          dateCategory === 'today' && styles.segmentButtonActive,
+                          { backgroundColor: colors.cardSubtle },
+                          dateCategory === 'today' && { backgroundColor: colors.accentSoft, borderColor: colors.textAccent },
                         ]}
                         onPress={() => setDateCategory('today')}
                       >
                         <Calendar
                           size={14}
-                          color={dateCategory === 'today' ? COLORS.textAccent : COLORS.textSecondary}
+                          color={dateCategory === 'today' ? colors.textAccent : colors.textSecondary}
                         />
                         <Text
                           style={[
                             styles.segmentText,
-                            dateCategory === 'today' && styles.segmentTextActive,
+                            { color: dateCategory === 'today' ? colors.textAccent : colors.textSecondary },
                           ]}
                         >
                           Today
@@ -176,18 +180,19 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
                         activeOpacity={0.7}
                         style={[
                           styles.segmentButton,
-                          dateCategory === 'upcoming' && styles.segmentButtonActive,
+                          { backgroundColor: colors.cardSubtle },
+                          dateCategory === 'upcoming' && { backgroundColor: colors.accentSoft, borderColor: colors.textAccent },
                         ]}
                         onPress={() => setDateCategory('upcoming')}
                       >
                         <Calendar
                           size={14}
-                          color={dateCategory === 'upcoming' ? COLORS.textAccent : COLORS.textSecondary}
+                          color={dateCategory === 'upcoming' ? colors.textAccent : colors.textSecondary}
                         />
                         <Text
                           style={[
                             styles.segmentText,
-                            dateCategory === 'upcoming' && styles.segmentTextActive,
+                            { color: dateCategory === 'upcoming' ? colors.textAccent : colors.textSecondary },
                           ]}
                         >
                           Tomorrow
@@ -198,11 +203,11 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
 
                   {/* Time Input & Presets */}
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>TIME</Text>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>TIME</Text>
                     <TextInput
-                      style={styles.textInput}
+                      style={[styles.textInput, { backgroundColor: colors.cardSubtle, borderColor: colors.border, color: colors.textPrimary }]}
                       placeholder="e.g., 4:00 PM"
-                      placeholderTextColor={COLORS.textTertiary}
+                      placeholderTextColor={colors.textTertiary}
                       value={timeText}
                       onChangeText={setTimeText}
                     />
@@ -217,14 +222,15 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
                           activeOpacity={0.7}
                           style={[
                             styles.presetChip,
-                            timeText === preset && styles.presetChipActive,
+                            { backgroundColor: colors.cardSubtle, borderColor: colors.border },
+                            timeText === preset && { backgroundColor: colors.accentSoft, borderColor: colors.textAccent },
                           ]}
                           onPress={() => setTimeText(preset)}
                         >
                           <Text
                             style={[
                               styles.presetChipText,
-                              timeText === preset && styles.presetChipTextActive,
+                              { color: timeText === preset ? colors.textAccent : colors.textSecondary },
                             ]}
                           >
                             {preset}
@@ -235,12 +241,12 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
                   </View>
                 </ScrollView>
 
-                {/* Actions */}
-                <View style={styles.actionRow}>
+                  {/* Actions */}
+                <View style={[styles.actionRow, { borderTopColor: colors.borderSubtle }]}>
                   {isEditing && onDelete ? (
                     <TouchableOpacity
                       activeOpacity={0.7}
-                      style={styles.deleteBtn}
+                      style={[styles.deleteBtn, isDark && { backgroundColor: 'rgba(225, 29, 72, 0.2)' }]}
                       onPress={handleDelete}
                       accessibilityLabel="Delete reminder"
                     >
@@ -254,13 +260,14 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
                       style={styles.cancelBtn}
                       onPress={onClose}
                     >
-                      <Text style={styles.cancelBtnText}>Cancel</Text>
+                      <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>Cancel</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       activeOpacity={0.7}
                       style={[
                         styles.saveBtn,
+                        { backgroundColor: colors.textAccent },
                         !title.trim() && styles.saveBtnDisabled,
                       ]}
                       onPress={handleSave}
@@ -272,11 +279,9 @@ export const ReminderEditorModal: React.FC<ReminderEditorModalProps> = ({
                     </TouchableOpacity>
                   </View>
                 </View>
-              </View>
-            </TouchableWithoutFeedback>
-          </KeyboardAvoidingView>
-        </View>
-      </TouchableWithoutFeedback>
+          </Pressable>
+        </KeyboardAvoidingView>
+      </Pressable>
     </Modal>
   );
 };

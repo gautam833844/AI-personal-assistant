@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Check, Flame, Droplet, Dumbbell, BookOpen, Code, Sparkles, Plus } from 'lucide-react-native';
+import { Check, Flame, Plus } from 'lucide-react-native';
 import { Habit } from '../types/habit';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
+import { getLocalDateString } from '../utils/dateUtils';
 
 interface HabitStreakCardProps {
   habits: Habit[];
@@ -10,40 +12,40 @@ interface HabitStreakCardProps {
   onAddHabit?: () => void;
 }
 
-const getHabitIcon = (iconName?: string) => {
-  switch (iconName) {
-    case 'Droplet':
-      return Droplet;
-    case 'Dumbbell':
-      return Dumbbell;
-    case 'BookOpen':
-      return BookOpen;
-    case 'Code':
-      return Code;
-    default:
-      return Sparkles;
-  }
-};
-
 export const HabitStreakCard: React.FC<HabitStreakCardProps> = ({
   habits,
   onToggleHabitToday,
   onAddHabit,
 }) => {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const { colors, isDark } = useTheme();
+  const todayStr = getLocalDateString();
 
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        },
+      ]}
+    >
       {/* Header */}
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
           <Flame size={18} color="#ea580c" />
-          <Text style={styles.cardTitle}>Daily Habits & Streaks</Text>
+          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+            Daily Habits & Streaks
+          </Text>
         </View>
         {onAddHabit && (
-          <TouchableOpacity activeOpacity={0.7} style={styles.addBtn} onPress={onAddHabit}>
-            <Plus size={14} color={COLORS.textSecondary} style={{ marginRight: 2 }} />
-            <Text style={styles.addBtnText}>Add</Text>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            style={[styles.addBtn, { backgroundColor: colors.cardSubtle }]}
+            onPress={onAddHabit}
+          >
+            <Plus size={14} color={colors.textSecondary} style={{ marginRight: 2 }} />
+            <Text style={[styles.addBtnText, { color: colors.textSecondary }]}>Manage</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -52,14 +54,20 @@ export const HabitStreakCard: React.FC<HabitStreakCardProps> = ({
       <View style={styles.habitsList}>
         {habits.map((habit) => {
           const isDoneToday = habit.completedDates.includes(todayStr);
-          const Icon = getHabitIcon(habit.iconName);
-          const habitColor = habit.color || COLORS.textAccent;
+          const habitColor = habit.color || colors.textAccent;
 
           return (
             <TouchableOpacity
               key={habit.id}
               activeOpacity={0.8}
-              style={[styles.habitRow, isDoneToday && styles.habitRowDone]}
+              style={[
+                styles.habitRow,
+                { backgroundColor: colors.cardSubtle },
+                isDoneToday && {
+                  backgroundColor: isDark ? '#172033' : colors.bgApp,
+                  borderColor: colors.border,
+                },
+              ]}
               onPress={() => onToggleHabitToday(habit.id)}
             >
               <View style={styles.leftSide}>
@@ -67,23 +75,39 @@ export const HabitStreakCard: React.FC<HabitStreakCardProps> = ({
                 <View
                   style={[
                     styles.checkCircle,
+                    {
+                      borderColor: colors.checkboxBorder,
+                      backgroundColor: colors.card,
+                    },
                     isDoneToday && { backgroundColor: habitColor, borderColor: habitColor },
                   ]}
                 >
                   {isDoneToday && <Check size={14} color="#ffffff" strokeWidth={3} />}
                 </View>
 
-                {/* Icon & Title */}
+                {/* Title */}
                 <View style={styles.nameWrap}>
-                  <Text style={[styles.habitTitle, isDoneToday && styles.habitTitleDone]}>
+                  <Text
+                    style={[
+                      styles.habitTitle,
+                      { color: isDoneToday ? colors.textSecondary : colors.textPrimary },
+                    ]}
+                  >
                     {habit.title}
                   </Text>
-                  <Text style={styles.streakSub}>Best: {habit.bestStreak} days</Text>
+                  <Text style={[styles.streakSub, { color: colors.textTertiary }]}>
+                    Best: {habit.bestStreak} days
+                  </Text>
                 </View>
               </View>
 
               {/* Streak Badge */}
-              <View style={styles.streakBadge}>
+              <View
+                style={[
+                  styles.streakBadge,
+                  { backgroundColor: isDark ? '#3a1f10' : '#fff7ed' },
+                ]}
+              >
                 <Flame size={13} color="#ea580c" />
                 <Text style={styles.streakNumber}>{habit.currentStreak}</Text>
               </View>
@@ -97,12 +121,10 @@ export const HabitStreakCard: React.FC<HabitStreakCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -122,20 +144,17 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.cardSubtle,
   },
   addBtnText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
-    color: COLORS.textSecondary,
   },
   habitsList: {
     gap: SPACING.sm,
@@ -144,15 +163,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: SPACING.sm + 2,
+    padding: SPACING.sm + 3,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
     borderWidth: 1,
     borderColor: 'transparent',
-  },
-  habitRowDone: {
-    backgroundColor: '#f8fafc',
-    borderColor: COLORS.border,
   },
   leftSide: {
     flexDirection: 'row',
@@ -165,8 +179,6 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: RADIUS.full,
     borderWidth: 2,
-    borderColor: COLORS.checkboxBorder,
-    backgroundColor: COLORS.card,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -177,20 +189,14 @@ const styles = StyleSheet.create({
   habitTitle: {
     fontSize: 13.5,
     fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  habitTitleDone: {
-    color: COLORS.textSecondary,
   },
   streakSub: {
     fontSize: 10.5,
     fontWeight: '500',
-    color: COLORS.textTertiary,
   },
   streakBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff7ed',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: RADIUS.full,

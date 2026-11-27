@@ -18,6 +18,7 @@ import {
 } from 'lucide-react-native';
 import { Plan } from '../types/plan';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface PlanDetailModalProps {
   plan: Plan | null;
@@ -38,6 +39,7 @@ export const PlanDetailModal: React.FC<PlanDetailModalProps> = ({
   onToggleCompletePlan,
   onEditPlan,
 }) => {
+  const { colors, isDark } = useTheme();
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
 
   if (!plan) return null;
@@ -61,42 +63,49 @@ export const PlanDetailModal: React.FC<PlanDetailModalProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: colors.bgApp }]}>
         {/* Header Bar */}
-        <View style={styles.navBar}>
+        <View style={[styles.navBar, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
           <TouchableOpacity
             activeOpacity={0.7}
-            style={styles.navButton}
+            style={[styles.navButton, { backgroundColor: colors.cardSubtle }]}
             onPress={onClose}
             accessibilityLabel="Close"
           >
-            <X size={20} color={COLORS.textPrimary} />
+            <X size={20} color={colors.textPrimary} />
           </TouchableOpacity>
 
           <View style={styles.navActions}>
             <TouchableOpacity
               activeOpacity={0.7}
-              style={styles.navButton}
+              style={[styles.navButton, { backgroundColor: colors.cardSubtle }]}
               onPress={() => onEditPlan(plan)}
               accessibilityLabel="Edit Plan"
             >
-              <Edit2 size={18} color={COLORS.textSecondary} />
+              <Edit2 size={18} color={colors.textSecondary} />
             </TouchableOpacity>
 
             <TouchableOpacity
               activeOpacity={0.7}
-              style={[styles.completeToggleBtn, isDone && styles.completeToggleBtnActive]}
+              style={[
+                styles.completeToggleBtn,
+                { backgroundColor: colors.cardSubtle, borderColor: colors.border },
+                isDone && {
+                  backgroundColor: isDark ? 'rgba(52, 211, 153, 0.15)' : colors.successSoft,
+                  borderColor: colors.successBorder,
+                },
+              ]}
               onPress={() => onToggleCompletePlan(plan.id)}
               accessibilityLabel={isDone ? 'Mark Incomplete' : 'Mark Complete'}
             >
               <CheckCircle2
                 size={16}
-                color={isDone ? COLORS.textSuccess : COLORS.textSecondary}
+                color={isDone ? colors.textSuccess : colors.textSecondary}
               />
               <Text
                 style={[
                   styles.completeToggleText,
-                  isDone && styles.completeToggleTextActive,
+                  { color: isDone ? colors.textSuccess : colors.textSecondary },
                 ]}
               >
                 {isDone ? 'Completed' : 'Mark Done'}
@@ -112,58 +121,62 @@ export const PlanDetailModal: React.FC<PlanDetailModalProps> = ({
         >
           {/* Plan Header Info */}
           <View style={styles.planHeader}>
-            <Text style={[styles.planTitle, isDone && styles.planTitleDone]}>
+            <Text style={[styles.planTitle, { color: isDone ? colors.textSecondary : colors.textPrimary }]}>
               {plan.name}
             </Text>
 
             <View style={styles.metaRow}>
               <View style={styles.metaItem}>
-                <Calendar size={15} color={COLORS.textSecondary} />
-                <Text style={styles.metaText}>Target: {plan.targetDate}</Text>
+                <Calendar size={15} color={colors.textSecondary} />
+                <Text style={[styles.metaText, { color: colors.textSecondary }]}>Target: {plan.targetDate}</Text>
               </View>
             </View>
 
             {plan.description ? (
-              <Text style={styles.planDescription}>{plan.description}</Text>
+              <Text style={[styles.planDescription, { color: colors.textSecondary }]}>{plan.description}</Text>
             ) : null}
           </View>
 
           {/* Progress Card */}
-          <View style={styles.progressCard}>
+          <View style={[styles.progressCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.progressHeaderRow}>
-              <Text style={styles.progressCardTitle}>PROGRESS</Text>
-              <Text style={styles.progressPercent}>{calculatedProgress}%</Text>
+              <Text style={[styles.progressCardTitle, { color: colors.textSecondary }]}>PROGRESS</Text>
+              <Text style={[styles.progressPercent, { color: colors.textAccent }]}>{calculatedProgress}%</Text>
             </View>
-            <View style={styles.progressBarTrack}>
+            <View style={[styles.progressBarTrack, { backgroundColor: colors.cardSubtle }]}>
               <View
                 style={[
                   styles.progressBarFill,
-                  { width: `${calculatedProgress}%` },
-                  isDone && styles.progressBarFillDone,
+                  { width: `${calculatedProgress}%`, backgroundColor: isDone ? colors.textSuccess : colors.textAccent },
                 ]}
               />
             </View>
-            <Text style={styles.progressSubtext}>
+            <Text style={[styles.progressSubtext, { color: colors.textTertiary }]}>
               {completedTasks} of {totalTasks} tasks completed
             </Text>
           </View>
 
           {/* Subtasks Section */}
           <View style={styles.tasksSection}>
-            <Text style={styles.sectionTitle}>TASKS</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>TASKS</Text>
 
             <View style={styles.taskList}>
               {plan.tasks.map((task) => (
                 <TouchableOpacity
                   key={task.id}
                   activeOpacity={0.7}
-                  style={[styles.taskItem, task.completed && styles.taskItemCompleted]}
+                  style={[
+                    styles.taskItem,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    task.completed && { backgroundColor: isDark ? '#111827' : '#fafbfc', borderColor: colors.borderSubtle },
+                  ]}
                   onPress={() => onToggleTask(plan.id, task.id)}
                 >
                   <View
                     style={[
                       styles.checkbox,
-                      task.completed && styles.checkboxChecked,
+                      { borderColor: colors.checkboxBorder, backgroundColor: colors.card },
+                      task.completed && { backgroundColor: colors.textAccent, borderColor: colors.textAccent },
                     ]}
                   >
                     {task.completed && (
@@ -173,7 +186,8 @@ export const PlanDetailModal: React.FC<PlanDetailModalProps> = ({
                   <Text
                     style={[
                       styles.taskText,
-                      task.completed && styles.taskTextCompleted,
+                      { color: colors.textPrimary },
+                      task.completed && { color: colors.textTertiary, textDecorationLine: 'line-through' },
                     ]}
                   >
                     {task.title}
@@ -185,9 +199,9 @@ export const PlanDetailModal: React.FC<PlanDetailModalProps> = ({
             {/* Quick Add Subtask Input */}
             <View style={styles.addSubtaskRow}>
               <TextInput
-                style={styles.subtaskInput}
+                style={[styles.subtaskInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.textPrimary }]}
                 placeholder="Add a new task..."
-                placeholderTextColor={COLORS.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 value={newSubtaskTitle}
                 onChangeText={setNewSubtaskTitle}
                 onSubmitEditing={handleAddSubtask}
@@ -197,6 +211,7 @@ export const PlanDetailModal: React.FC<PlanDetailModalProps> = ({
                 activeOpacity={0.7}
                 style={[
                   styles.addSubtaskBtn,
+                  { backgroundColor: colors.textAccent },
                   !newSubtaskTitle.trim() && styles.addSubtaskBtnDisabled,
                 ]}
                 onPress={handleAddSubtask}

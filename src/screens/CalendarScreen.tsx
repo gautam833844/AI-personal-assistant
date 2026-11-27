@@ -27,6 +27,7 @@ import { AddTaskModal } from '../components/AddTaskModal';
 import { AddExpenseModal } from '../components/AddExpenseModal';
 import { normalizeCategory } from '../types/expense';
 import { CATEGORY_THEME } from '../components/AddExpenseModal';
+import { getLocalDateString } from '../utils/dateUtils';
 
 interface CalendarScreenProps {
   tasks: Task[];
@@ -54,7 +55,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   const { colors, isDark } = useTheme();
 
   const today = useMemo(() => new Date(), []);
-  const todayStr = useMemo(() => today.toISOString().split('T')[0], [today]);
+  const todayStr = useMemo(() => getLocalDateString(today), [today]);
 
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth()); // 0-11
@@ -503,9 +504,11 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
       <AddTaskModal
         visible={isAddTaskOpen}
         onClose={() => setIsAddTaskOpen(false)}
+        fixedDateLabel={selectedDateStr === todayStr ? 'Today' : selectedDateLabel}
         onAddTask={(data) => {
           onAddTask({
             ...data,
+            dateCategory: selectedDateStr === todayStr ? 'today' : 'upcoming',
             dueDate: selectedDateStr,
             dateLabel: selectedDateStr === todayStr ? 'Today' : selectedDateLabel,
           });

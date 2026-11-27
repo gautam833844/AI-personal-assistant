@@ -1,111 +1,175 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Check, Clock, Calendar, Repeat, Tag, IndianRupee } from 'lucide-react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { Check, Clock, Calendar, Repeat, Trash2 } from 'lucide-react-native';
 import { Task, PriorityType } from '../types/task';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
 import { formatINR } from '../utils/formatCurrency';
+import { useTheme } from '../context/ThemeContext';
 
 interface TaskItemProps {
   task: Task;
   onToggle: (id: string) => void;
+  onDelete?: (id: string) => void;
 }
 
-const getPriorityConfig = (priority: PriorityType) => {
+const getPriorityConfig = (priority: PriorityType, isDark: boolean) => {
   switch (priority) {
     case 'high':
       return {
         label: 'High',
-        color: '#e11d48',
-        bg: '#ffe4e6',
+        color: isDark ? '#fb7185' : '#e11d48',
+        bg: isDark ? 'rgba(225, 29, 72, 0.18)' : '#ffe4e6',
       };
     case 'low':
       return {
         label: 'Low',
-        color: '#16a34a',
-        bg: '#dcfce7',
+        color: isDark ? '#34d399' : '#16a34a',
+        bg: isDark ? 'rgba(22, 163, 74, 0.18)' : '#dcfce7',
       };
     case 'normal':
     default:
       return {
         label: 'Normal',
-        color: '#2563eb',
-        bg: '#eff6ff',
+        color: isDark ? '#38bdf8' : '#2563eb',
+        bg: isDark ? 'rgba(37, 99, 235, 0.18)' : '#eff6ff',
       };
   }
 };
 
-export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle }) => {
-  const priorityConfig = getPriorityConfig(task.priority);
+export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle, onDelete }) => {
+  const { colors, isDark } = useTheme();
+  const priorityConfig = getPriorityConfig(task.priority, isDark);
+
+  const handleDelete = () => {
+    if (!onDelete) return;
+    Alert.alert('Delete Task', `Remove "${task.title}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => onDelete(task.id) },
+    ]);
+  };
 
   return (
     <TouchableOpacity
       activeOpacity={0.7}
-      style={[styles.card, task.completed && styles.cardCompleted]}
+      style={[
+        styles.card,
+        {
+          backgroundColor: task.completed
+            ? isDark
+              ? '#111827'
+              : '#fafbfc'
+            : colors.card,
+          borderColor: task.completed ? colors.borderSubtle : colors.border,
+        },
+      ]}
       onPress={() => onToggle(task.id)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: task.completed }}
     >
       {/* Checkbox */}
-      <View style={[styles.checkbox, task.completed && styles.checkboxChecked]}>
+      <View
+        style={[
+          styles.checkbox,
+          {
+            borderColor: colors.checkboxBorder,
+            backgroundColor: colors.card,
+          },
+          task.completed && {
+            backgroundColor: colors.textAccent,
+            borderColor: colors.textAccent,
+          },
+        ]}
+      >
         {task.completed && <Check size={14} color="#ffffff" strokeWidth={3} />}
       </View>
 
       {/* Task Content */}
       <View style={styles.contentWrap}>
-        <Text style={[styles.title, task.completed && styles.titleCompleted]}>
-          {task.title}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text
+            style={[
+              styles.title,
+              { color: colors.textPrimary },
+              task.completed && {
+                color: colors.textTertiary,
+                textDecorationLine: 'line-through',
+              },
+            ]}
+          >
+            {task.title}
+          </Text>
+
+          {onDelete && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={handleDelete}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${task.title}`}
+            >
+              <Trash2 size={14} color={colors.textTertiary} />
+            </TouchableOpacity>
+          )}
+        </View>
 
         {/* Meta details (Time, Date, Priority) */}
         <View style={styles.metaRow}>
           {task.time ? (
             <View style={styles.metaItem}>
-              <Clock size={12} color={COLORS.textSecondary} />
-              <Text style={styles.metaText}>{task.time}</Text>
+              <Clock size={12} color={colors.textSecondary} />
+              <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                {task.time}
+              </Text>
             </View>
           ) : null}
 
           {task.dateLabel && task.dateCategory === 'upcoming' ? (
             <View style={styles.metaItem}>
-              <Calendar size={12} color={COLORS.textSecondary} />
-              <Text style={styles.metaText}>{task.dateLabel}</Text>
+              <Calendar size={12} color={colors.textSecondary} />
+              <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                {task.dateLabel}
+              </Text>
             </View>
           ) : null}
 
-          <View
-            style={[
-              styles.priorityBadge,
-              { backgroundColor: priorityConfig.bg },
-            ]}
-          >
-            <Text
-              style={[
-                styles.priorityText,
-                { color: priorityConfig.color },
-              ]}
-            >
+          <View style={[styles.priorityBadge, { backgroundColor: priorityConfig.bg }]}>
+            <Text style={[styles.priorityText, { color: priorityConfig.color }]}>
               {priorityConfig.label}
             </Text>
           </View>
 
           {task.recurrence && task.recurrence !== 'none' && (
-            <View style={styles.recurrenceBadge}>
-              <Repeat size={10} color="#64748b" style={{ marginRight: 2 }} />
-              <Text style={styles.recurrenceText}>{task.recurrence}</Text>
+            <View style={[styles.recurrenceBadge, { backgroundColor: colors.cardSubtle }]}>
+              <Repeat size={10} color={colors.textSecondary} style={{ marginRight: 2 }} />
+              <Text style={[styles.recurrenceText, { color: colors.textSecondary }]}>
+                {task.recurrence}
+              </Text>
             </View>
           )}
 
           {task.amount ? (
-            <View style={styles.amountBadge}>
-              <Text style={styles.amountText}>{formatINR(task.amount)}</Text>
+            <View
+              style={[
+                styles.amountBadge,
+                { backgroundColor: isDark ? 'rgba(52, 211, 153, 0.15)' : colors.successSoft },
+              ]}
+            >
+              <Text style={[styles.amountText, { color: colors.textSuccess }]}>
+                {formatINR(task.amount)}
+              </Text>
             </View>
           ) : null}
 
           {task.tags && task.tags.length > 0 && (
             <View style={styles.tagsWrap}>
               {task.tags.map((t) => (
-                <View key={t} style={styles.tagItem}>
-                  <Text style={styles.tagItemText}>{t}</Text>
+                <View
+                  key={t}
+                  style={[styles.tagItem, { backgroundColor: colors.cardSubtle }]}
+                >
+                  <Text style={[styles.tagItemText, { color: colors.textAccent }]}>
+                    {t}
+                  </Text>
                 </View>
               ))}
             </View>
@@ -118,59 +182,49 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle }) => {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md + 2,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: SPACING.md,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
+    shadowOpacity: 0.03,
     shadowRadius: 3,
     elevation: 1,
-  },
-  cardCompleted: {
-    backgroundColor: '#fafbfc',
-    borderColor: COLORS.borderSubtle,
   },
   checkbox: {
     width: 22,
     height: 22,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: COLORS.checkboxBorder,
-    backgroundColor: COLORS.card,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 2,
-  },
-  checkboxChecked: {
-    backgroundColor: COLORS.textAccent,
-    borderColor: COLORS.textAccent,
   },
   contentWrap: {
     flex: 1,
     gap: 6,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   title: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.textPrimary,
     lineHeight: 20,
-  },
-  titleCompleted: {
-    color: COLORS.textTertiary,
-    textDecorationLine: 'line-through',
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: SPACING.md,
+    gap: SPACING.sm,
   },
   metaItem: {
     flexDirection: 'row',
@@ -180,10 +234,9 @@ const styles = StyleSheet.create({
   metaText: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.textSecondary,
   },
   priorityBadge: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: RADIUS.full,
   },
@@ -195,27 +248,23 @@ const styles = StyleSheet.create({
   recurrenceBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.cardSubtle,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: RADIUS.full,
   },
   recurrenceText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#64748b',
     textTransform: 'capitalize',
   },
   amountBadge: {
-    backgroundColor: COLORS.successSoft,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: RADIUS.full,
   },
   amountText: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textSuccess,
   },
   tagsWrap: {
     flexDirection: 'row',
@@ -223,14 +272,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   tagItem: {
-    backgroundColor: COLORS.cardSubtle,
     paddingHorizontal: 6,
-    paddingVertical: 1,
+    paddingVertical: 2,
     borderRadius: RADIUS.sm,
   },
   tagItemText: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: COLORS.textTertiary,
   },
 });

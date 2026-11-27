@@ -93,15 +93,16 @@ export async function initNotifications(): Promise<void> {
     });
 
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync(REMINDERS_CHANNEL_ID, {
-        name: 'Reminders',
-        description: 'Notifications for scheduled tasks and reminders',
-        importance: Notifications.AndroidImportance.HIGH,
-        sound: 'default',
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#2563eb',
-        enableVibrate: true,
-      });
+      try {
+        await Notifications.setNotificationChannelAsync(REMINDERS_CHANNEL_ID, {
+          name: 'Reminders',
+          description: 'Notifications for scheduled tasks and reminders',
+          importance: Notifications.AndroidImportance.HIGH,
+          enableVibrate: true,
+        });
+      } catch {
+        // Ignore channel setup warnings in Expo Go / restricted Android environments
+      }
     }
 
     isInitialized = true;

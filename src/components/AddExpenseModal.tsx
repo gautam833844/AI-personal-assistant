@@ -5,9 +5,9 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
   ScrollView,
-  TouchableWithoutFeedback,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -15,6 +15,7 @@ import { X, Check, IndianRupee } from 'lucide-react-native';
 import { Expense, ExpenseCategory, PaymentMethod, CANONICAL_CATEGORIES } from '../types/expense';
 import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
+import { getLocalDateString } from '../utils/dateUtils';
 
 interface AddExpenseModalProps {
   visible: boolean;
@@ -66,7 +67,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       amount,
       category,
       paymentMethod,
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDateString(),
       notes: notes.trim() ? notes.trim() : undefined,
       isRecurring,
     });
@@ -88,16 +89,15 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback>
-            <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={[
-                styles.sheetContainer,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
+      <Pressable style={styles.overlay} onPress={onClose}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={[
+            styles.sheetContainer,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Pressable onPress={(e) => e.stopPropagation()} style={{ maxHeight: '100%' }}>
               {/* Header */}
               <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
                 <View>
@@ -354,10 +354,9 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                   <Text style={styles.saveBtnText}>Save Expense</Text>
                 </TouchableOpacity>
               </View>
-            </KeyboardAvoidingView>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
+          </Pressable>
+        </KeyboardAvoidingView>
+      </Pressable>
     </Modal>
   );
 };

@@ -44,12 +44,13 @@ import {
   saveSavingsJars,
   saveHabits,
   saveScratchpad,
+  saveWhiteboardStrokes,
 } from '../services/storageService';
 import { INITIAL_SAMPLE_TASKS } from '../data/sampleTasks';
 import { INITIAL_SAMPLE_EXPENSES, INITIAL_SAMPLE_BUDGET } from '../data/sampleExpenses';
 import { INITIAL_SAMPLE_SAVINGS } from '../data/sampleSavings';
 import { INITIAL_SAMPLE_HABITS } from '../data/sampleHabits';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
 import appConfig from '../../app.json';
 
 interface SettingsScreenProps {
@@ -113,7 +114,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       const json = await exportAllDataAsJson();
       setExportedJson(json);
       setExportModalVisible(true);
-    } catch (error) {
+    } catch {
       Alert.alert('Export Error', 'Failed to generate backup JSON.');
     }
   };
@@ -124,7 +125,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         title: 'personal_assistant_backup.json',
         message: exportedJson,
       });
-    } catch (error) {
+    } catch {
       Alert.alert('Share Failed', 'Unable to share backup data.');
     }
   };
@@ -172,6 +173,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               saveSavingsJars(INITIAL_SAMPLE_SAVINGS),
               saveHabits(INITIAL_SAMPLE_HABITS),
               saveScratchpad('Quick notes & thoughts...'),
+              saveWhiteboardStrokes([]),
             ]);
             Alert.alert('Reset Complete', 'Default sample data has been restored.', [
               {
@@ -197,22 +199,29 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.bgApp }]}
     >
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
           activeOpacity={0.7}
-          style={styles.backBtn}
+          style={[
+            styles.backBtn,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
           onPress={onBack}
           accessibilityRole="button"
           accessibilityLabel="Back to More"
         >
-          <ArrowLeft size={20} color={COLORS.textPrimary} />
+          <ArrowLeft size={20} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Settings</Text>
-          <Text style={styles.headerSubtitle}>App & assistant preferences</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+            Settings
+          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+            Theme, assistant & backup
+          </Text>
         </View>
       </View>
 
@@ -222,12 +231,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ========================================================================= */}
-        {/* 0. APPEARANCE & THEME                                                    */}
-        {/* ========================================================================= */}
+        {/* 0. APPEARANCE & THEME */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeaderTitle}>APPEARANCE & THEME</Text>
-          <View style={styles.card}>
+          <Text style={[styles.sectionHeaderTitle, { color: colors.textSecondary }]}>
+            APPEARANCE & THEME
+          </Text>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.fieldGroup}>
               <View style={styles.fieldLabelRow}>
                 {isDark ? (
@@ -235,75 +249,131 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 ) : (
                   <Sun size={15} color={colors.textAccent} />
                 )}
-                <Text style={styles.fieldLabel}>DISPLAY THEME</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  DISPLAY THEME
+                </Text>
               </View>
               <View style={styles.chipsRow}>
                 <TouchableOpacity
                   activeOpacity={0.7}
-                  style={[styles.chip, theme === 'light' && styles.chipActive]}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor:
+                        theme === 'light' ? colors.accentSoft : colors.cardSubtle,
+                      borderColor:
+                        theme === 'light' ? colors.textAccent : colors.border,
+                    },
+                  ]}
                   onPress={() => setTheme('light')}
                   accessibilityRole="button"
                   accessibilityLabel="Switch to Light Theme"
                 >
-                  <Sun size={14} color={theme === 'light' ? colors.textAccent : colors.textSecondary} />
-                  <Text style={[styles.chipText, theme === 'light' && styles.chipTextActive]}>
+                  <Sun
+                    size={14}
+                    color={theme === 'light' ? colors.textAccent : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.chipText,
+                      {
+                        color:
+                          theme === 'light' ? colors.textAccent : colors.textSecondary,
+                      },
+                    ]}
+                  >
                     Light Mode
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   activeOpacity={0.7}
-                  style={[styles.chip, theme === 'dark' && styles.chipActive]}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor:
+                        theme === 'dark' ? colors.accentSoft : colors.cardSubtle,
+                      borderColor:
+                        theme === 'dark' ? colors.textAccent : colors.border,
+                    },
+                  ]}
                   onPress={() => setTheme('dark')}
                   accessibilityRole="button"
                   accessibilityLabel="Switch to Dark Theme"
                 >
-                  <Moon size={14} color={theme === 'dark' ? colors.textAccent : colors.textSecondary} />
-                  <Text style={[styles.chipText, theme === 'dark' && styles.chipTextActive]}>
+                  <Moon
+                    size={14}
+                    color={theme === 'dark' ? colors.textAccent : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.chipText,
+                      {
+                        color:
+                          theme === 'dark' ? colors.textAccent : colors.textSecondary,
+                      },
+                    ]}
+                  >
                     Dark Mode
                   </Text>
                 </TouchableOpacity>
               </View>
-              <Text style={styles.helperText}>
+              <Text style={[styles.helperText, { color: colors.textTertiary }]}>
                 Active theme applies across all screens, cards, modals, and navigation.
               </Text>
             </View>
           </View>
         </View>
 
-        {/* ========================================================================= */}
-        {/* 1. ASSISTANT PREFERENCES                                                 */}
-        {/* ========================================================================= */}
+        {/* 1. ASSISTANT PREFERENCES */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeaderTitle}>ASSISTANT PREFERENCES</Text>
-          <View style={styles.card}>
+          <Text style={[styles.sectionHeaderTitle, { color: colors.textSecondary }]}>
+            ASSISTANT PREFERENCES
+          </Text>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             {/* Assistant Name */}
             <View style={styles.fieldGroup}>
               <View style={styles.fieldLabelRow}>
-                <Sparkles size={15} color={COLORS.textAccent} />
-                <Text style={styles.fieldLabel}>ASSISTANT NAME</Text>
+                <Sparkles size={15} color={colors.textAccent} />
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  ASSISTANT NAME
+                </Text>
               </View>
               <TextInput
-                style={styles.textInput}
+                style={[
+                  styles.textInput,
+                  {
+                    borderColor: colors.border,
+                    color: colors.textPrimary,
+                    backgroundColor: colors.cardSubtle,
+                  },
+                ]}
                 value={assistantName}
                 onChangeText={setAssistantName}
                 onBlur={handleAssistantNameBlur}
                 placeholder="e.g. Atlas"
-                placeholderTextColor={COLORS.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 returnKeyType="done"
               />
-              <Text style={styles.helperText}>
+              <Text style={[styles.helperText, { color: colors.textTertiary }]}>
                 The AI assistant will refer to itself by this name.
               </Text>
             </View>
 
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
 
             {/* Preferred Language */}
             <View style={styles.fieldGroup}>
               <View style={styles.fieldLabelRow}>
-                <Globe size={15} color={COLORS.textAccent} />
-                <Text style={styles.fieldLabel}>PREFERRED LANGUAGE</Text>
+                <Globe size={15} color={colors.textAccent} />
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  PREFERRED LANGUAGE
+                </Text>
               </View>
               <View style={styles.chipsRow}>
                 {LANGUAGES.map((lang) => {
@@ -312,7 +382,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     <TouchableOpacity
                       key={lang}
                       activeOpacity={0.7}
-                      style={[styles.chip, isActive && styles.chipActive]}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: isActive
+                            ? colors.accentSoft
+                            : colors.cardSubtle,
+                          borderColor: isActive ? colors.textAccent : colors.border,
+                        },
+                      ]}
                       onPress={() => handleUpdatePreference('preferredLanguage', lang)}
                       accessibilityRole="button"
                       accessibilityLabel={`Select ${lang}`}
@@ -320,7 +398,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <Text
                         style={[
                           styles.chipText,
-                          isActive && styles.chipTextActive,
+                          {
+                            color: isActive ? colors.textAccent : colors.textSecondary,
+                          },
                         ]}
                       >
                         {lang}
@@ -329,18 +409,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   );
                 })}
               </View>
-              <Text style={styles.helperText}>
+              <Text style={[styles.helperText, { color: colors.textTertiary }]}>
                 Primary language used for assistant conversations.
               </Text>
             </View>
 
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
 
             {/* Response Style */}
             <View style={styles.fieldGroup}>
               <View style={styles.fieldLabelRow}>
-                <MessageSquare size={15} color={COLORS.textAccent} />
-                <Text style={styles.fieldLabel}>RESPONSE STYLE</Text>
+                <MessageSquare size={15} color={colors.textAccent} />
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  RESPONSE STYLE
+                </Text>
               </View>
               <View style={styles.chipsRow}>
                 {RESPONSE_STYLES.map((style) => {
@@ -349,7 +431,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     <TouchableOpacity
                       key={style}
                       activeOpacity={0.7}
-                      style={[styles.chip, isActive && styles.chipActive]}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: isActive
+                            ? colors.accentSoft
+                            : colors.cardSubtle,
+                          borderColor: isActive ? colors.textAccent : colors.border,
+                        },
+                      ]}
                       onPress={() => handleUpdatePreference('responseStyle', style)}
                       accessibilityRole="button"
                       accessibilityLabel={`Select ${style} response style`}
@@ -357,7 +447,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <Text
                         style={[
                           styles.chipText,
-                          isActive && styles.chipTextActive,
+                          {
+                            color: isActive ? colors.textAccent : colors.textSecondary,
+                          },
                         ]}
                       >
                         {style}
@@ -366,36 +458,44 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   );
                 })}
               </View>
-              <Text style={styles.helperText}>
+              <Text style={[styles.helperText, { color: colors.textTertiary }]}>
                 Controls verbosity and detail of AI answers.
               </Text>
             </View>
           </View>
         </View>
 
-        {/* ========================================================================= */}
-        {/* 2. DATA & BACKUP (OFFLINE PERSISTENCE)                                  */}
-        {/* ========================================================================= */}
+        {/* 2. DATA & BACKUP */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeaderTitle}>DATA & BACKUP (OFFLINE-FIRST)</Text>
-          <View style={styles.card}>
+          <Text style={[styles.sectionHeaderTitle, { color: colors.textSecondary }]}>
+            DATA & BACKUP (OFFLINE-FIRST)
+          </Text>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.backupHeaderRow}>
-              <View style={styles.backupIconBox}>
-                <Database size={18} color={COLORS.textAccent} />
+              <View
+                style={[styles.backupIconBox, { backgroundColor: colors.accentSoft }]}
+              >
+                <Database size={18} color={colors.textAccent} />
               </View>
               <View style={styles.backupHeaderText}>
-                <Text style={styles.backupTitle}>Local Offline Persistence</Text>
-                <Text style={styles.backupSubtitle}>
-                  100% private on your device. Export or restore your entire database anytime.
+                <Text style={[styles.backupTitle, { color: colors.textPrimary }]}>
+                  Local Offline Persistence
+                </Text>
+                <Text style={[styles.backupSubtitle, { color: colors.textSecondary }]}>
+                  100% private on your device. Export or restore your entire database (including Whiteboard) anytime.
                 </Text>
               </View>
             </View>
 
             <View style={styles.actionButtonsRow}>
-              {/* 1-Click Export */}
               <TouchableOpacity
                 activeOpacity={0.8}
-                style={[styles.actionBtn, styles.actionBtnExport]}
+                style={[styles.actionBtn, { backgroundColor: colors.textAccent }]}
                 onPress={handleExportBackup}
                 accessibilityRole="button"
                 accessibilityLabel="Export JSON Backup"
@@ -404,10 +504,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <Text style={styles.actionBtnTextExport}>Export Backup</Text>
               </TouchableOpacity>
 
-              {/* Import Backup */}
               <TouchableOpacity
                 activeOpacity={0.8}
-                style={[styles.actionBtn, styles.actionBtnImport]}
+                style={[
+                  styles.actionBtn,
+                  {
+                    backgroundColor: colors.cardSubtle,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                  },
+                ]}
                 onPress={() => {
                   setImportStatusMessage(null);
                   setImportModalVisible(true);
@@ -415,14 +521,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel="Import JSON Backup"
               >
-                <Upload size={16} color={COLORS.textPrimary} strokeWidth={2.2} />
-                <Text style={styles.actionBtnTextImport}>Import Backup</Text>
+                <Upload size={16} color={colors.textPrimary} strokeWidth={2.2} />
+                <Text
+                  style={[styles.actionBtnTextImport, { color: colors.textPrimary }]}
+                >
+                  Import Backup
+                </Text>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
 
-            {/* Reset to sample data */}
             <TouchableOpacity
               activeOpacity={0.7}
               style={styles.resetRow}
@@ -430,46 +539,63 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               accessibilityRole="button"
               accessibilityLabel="Reset to sample data"
             >
-              <RotateCcw size={16} color={COLORS.textTertiary} />
-              <Text style={styles.resetText}>Reset to Default Sample Data</Text>
+              <RotateCcw size={16} color={colors.textTertiary} />
+              <Text style={[styles.resetText, { color: colors.textTertiary }]}>
+                Reset to Default Sample Data
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* ========================================================================= */}
-        {/* 3. ABOUT                                                                 */}
-        {/* ========================================================================= */}
+        {/* 3. ABOUT */}
         <View style={styles.section}>
-          <Text style={styles.sectionHeaderTitle}>ABOUT</Text>
-          <View style={styles.card}>
+          <Text style={[styles.sectionHeaderTitle, { color: colors.textSecondary }]}>
+            ABOUT
+          </Text>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.aboutRow}>
-              <View style={styles.aboutIconBox}>
-                <Info size={16} color={COLORS.textSecondary} />
+              <View
+                style={[styles.aboutIconBox, { backgroundColor: colors.cardSubtle }]}
+              >
+                <Info size={16} color={colors.textSecondary} />
               </View>
               <View style={styles.aboutContent}>
-                <Text style={styles.aboutLabel}>Application</Text>
-                <Text style={styles.aboutValue}>{appName}</Text>
+                <Text style={[styles.aboutLabel, { color: colors.textSecondary }]}>
+                  Application
+                </Text>
+                <Text style={[styles.aboutValue, { color: colors.textPrimary }]}>
+                  {appName}
+                </Text>
               </View>
             </View>
 
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
 
             <View style={styles.aboutRow}>
-              <View style={styles.aboutIconBox}>
-                <Sparkles size={16} color={COLORS.textSecondary} />
+              <View
+                style={[styles.aboutIconBox, { backgroundColor: colors.cardSubtle }]}
+              >
+                <Sparkles size={16} color={colors.textSecondary} />
               </View>
               <View style={styles.aboutContent}>
-                <Text style={styles.aboutLabel}>Version</Text>
-                <Text style={styles.aboutValue}>{appVersion} (Offline-First Edition)</Text>
+                <Text style={[styles.aboutLabel, { color: colors.textSecondary }]}>
+                  Version
+                </Text>
+                <Text style={[styles.aboutValue, { color: colors.textPrimary }]}>
+                  {appVersion} (Offline-First Edition)
+                </Text>
               </View>
             </View>
           </View>
         </View>
       </ScrollView>
 
-      {/* ========================================================================= */}
-      {/* EXPORT BACKUP MODAL                                                      */}
-      {/* ========================================================================= */}
+      {/* EXPORT BACKUP MODAL */}
       <Modal
         visible={exportModalVisible}
         transparent
@@ -477,22 +603,29 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         onRequestClose={() => setExportModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View
+            style={[
+              styles.modalContent,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderTitleWrap}>
                 <CheckCircle size={20} color="#16a34a" />
-                <Text style={styles.modalTitle}>JSON Backup Generated</Text>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                  JSON Backup Generated
+                </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setExportModalVisible(false)}
                 style={styles.closeBtn}
               >
-                <X size={18} color={COLORS.textSecondary} />
+                <X size={18} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.modalSubtitle}>
-              Contains all your tasks, expenses, savings jars, habits, and notes in pure JSON format.
+            <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
+              Contains your tasks, expenses, savings jars, habits, notes, and whiteboard sketches in pure JSON.
             </Text>
 
             <ScrollView style={styles.jsonPreviewBox}>
@@ -504,7 +637,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <View style={styles.modalFooterRow}>
               <TouchableOpacity
                 activeOpacity={0.8}
-                style={styles.modalPrimaryBtn}
+                style={[styles.modalPrimaryBtn, { backgroundColor: colors.textAccent }]}
                 onPress={handleShareBackup}
               >
                 <Copy size={16} color="#ffffff" />
@@ -515,42 +648,57 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </View>
       </Modal>
 
-      {/* ========================================================================= */}
-      {/* IMPORT BACKUP MODAL                                                      */}
-      {/* ========================================================================= */}
+      {/* IMPORT BACKUP MODAL */}
       <Modal
         visible={importModalVisible}
         transparent
         animationType="slide"
         onRequestClose={() => setImportModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
+          <View
+            style={[
+              styles.modalContent,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderTitleWrap}>
-                <Upload size={20} color={COLORS.textAccent} />
-                <Text style={styles.modalTitle}>Import JSON Backup</Text>
+                <Upload size={20} color={colors.textAccent} />
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                  Import JSON Backup
+                </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setImportModalVisible(false)}
                 style={styles.closeBtn}
               >
-                <X size={18} color={COLORS.textSecondary} />
+                <X size={18} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.modalSubtitle}>
+            <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
               Paste your exported JSON backup text below to restore your data.
             </Text>
 
             <TextInput
-              style={styles.importTextInput}
+              style={[
+                styles.importTextInput,
+                {
+                  backgroundColor: colors.cardSubtle,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                },
+              ]}
               multiline
               numberOfLines={8}
               value={importInputText}
               onChangeText={setImportInputText}
               placeholder="Paste JSON backup here..."
-              placeholderTextColor={COLORS.textTertiary}
+              placeholderTextColor={colors.textTertiary}
               textAlignVertical="top"
               autoCapitalize="none"
               autoCorrect={false}
@@ -563,15 +711,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <View style={styles.modalFooterRow}>
               <TouchableOpacity
                 activeOpacity={0.7}
-                style={styles.modalCancelBtn}
+                style={[styles.modalCancelBtn, { backgroundColor: colors.cardSubtle }]}
                 onPress={() => setImportModalVisible(false)}
               >
-                <Text style={styles.modalCancelBtnText}>Cancel</Text>
+                <Text style={[styles.modalCancelBtnText, { color: colors.textSecondary }]}>
+                  Cancel
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 activeOpacity={0.8}
-                style={styles.modalPrimaryBtn}
+                style={[styles.modalPrimaryBtn, { backgroundColor: colors.textAccent }]}
                 onPress={handleExecuteImport}
               >
                 <CheckCircle size={16} color="#ffffff" />
@@ -579,7 +729,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </KeyboardAvoidingView>
   );
@@ -588,7 +738,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bgApp,
   },
   header: {
     flexDirection: 'row',
@@ -602,9 +751,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -614,12 +761,10 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   headerSubtitle: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textSecondary,
   },
   scrollView: {
     flex: 1,
@@ -636,19 +781,16 @@ const styles = StyleSheet.create({
   sectionHeaderTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textSecondary,
     letterSpacing: 0.6,
   },
   card: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     gap: SPACING.md,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
+    shadowOpacity: 0.03,
     shadowRadius: 3,
     elevation: 1,
   },
@@ -663,22 +805,17 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: COLORS.textSecondary,
     letterSpacing: 0.6,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     fontSize: 14.5,
-    color: COLORS.textPrimary,
-    backgroundColor: '#fafbfc',
   },
   helperText: {
     fontSize: 12,
-    color: COLORS.textTertiary,
     lineHeight: 16,
   },
   chipsRow: {
@@ -687,28 +824,20 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.cardSubtle,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  chipActive: {
-    backgroundColor: COLORS.accentSoft,
-    borderColor: COLORS.textAccent,
   },
   chipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  chipTextActive: {
-    color: COLORS.textAccent,
   },
   divider: {
     height: 1,
-    backgroundColor: COLORS.borderSubtle,
   },
   backupHeaderRow: {
     flexDirection: 'row',
@@ -719,7 +848,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -730,11 +858,9 @@ const styles = StyleSheet.create({
   backupTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   backupSubtitle: {
     fontSize: 12.5,
-    color: COLORS.textSecondary,
     lineHeight: 17,
   },
   actionButtonsRow: {
@@ -750,14 +876,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     gap: 6,
   },
-  actionBtnExport: {
-    backgroundColor: COLORS.textAccent,
-  },
-  actionBtnImport: {
-    backgroundColor: COLORS.cardSubtle,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
   actionBtnTextExport: {
     fontSize: 13.5,
     fontWeight: '700',
@@ -766,7 +884,6 @@ const styles = StyleSheet.create({
   actionBtnTextImport: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   resetRow: {
     flexDirection: 'row',
@@ -777,7 +894,6 @@ const styles = StyleSheet.create({
   },
   resetText: {
     fontSize: 12.5,
-    color: COLORS.textTertiary,
     fontWeight: '600',
   },
   aboutRow: {
@@ -789,7 +905,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -799,23 +914,20 @@ const styles = StyleSheet.create({
   },
   aboutLabel: {
     fontSize: 12,
-    color: COLORS.textSecondary,
   },
   aboutValue: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: COLORS.textPrimary,
   },
-  // Modal Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: COLORS.card,
     borderTopLeftRadius: RADIUS.xl,
     borderTopRightRadius: RADIUS.xl,
+    borderWidth: 1,
     padding: SPACING.xl,
     gap: SPACING.md,
     maxHeight: '85%',
@@ -833,14 +945,12 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   closeBtn: {
     padding: 4,
   },
   modalSubtitle: {
     fontSize: 13,
-    color: COLORS.textSecondary,
     lineHeight: 18,
   },
   jsonPreviewBox: {
@@ -856,13 +966,10 @@ const styles = StyleSheet.create({
   },
   importTextInput: {
     minHeight: 140,
-    backgroundColor: '#fafbfc',
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     fontSize: 12.5,
-    color: COLORS.textPrimary,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   errorMessage: {
@@ -880,19 +987,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: RADIUS.md,
     alignItems: 'center',
-    backgroundColor: COLORS.cardSubtle,
   },
   modalCancelBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.textSecondary,
   },
   modalPrimaryBtn: {
     flex: 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.textAccent,
     borderRadius: RADIUS.md,
     paddingVertical: 12,
     gap: 6,

@@ -2,7 +2,8 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Pin } from 'lucide-react-native';
 import { Note } from '../types/note';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface NoteCardProps {
   note: Note;
@@ -15,22 +16,35 @@ export const NoteCard: React.FC<NoteCardProps> = ({
   onPress,
   onTogglePin,
 }) => {
+  const { colors, isDark } = useTheme();
+
   return (
     <TouchableOpacity
       activeOpacity={0.75}
-      style={[styles.card, note.pinned && styles.cardPinned]}
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: note.pinned ? colors.textAccent : colors.border,
+        },
+      ]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Note: ${note.title}`}
     >
       <View style={styles.headerRow}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
           {note.title}
         </Text>
         {onTogglePin ? (
           <TouchableOpacity
             activeOpacity={0.7}
-            style={[styles.pinBtn, note.pinned && styles.pinBtnActive]}
+            style={[
+              styles.pinBtn,
+              note.pinned && {
+                backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : colors.accentSoft,
+              },
+            ]}
             onPress={(e) => {
               e.stopPropagation();
               onTogglePin(note.id);
@@ -40,21 +54,26 @@ export const NoteCard: React.FC<NoteCardProps> = ({
           >
             <Pin
               size={14}
-              color={note.pinned ? COLORS.textAccent : COLORS.textTertiary}
-              fill={note.pinned ? COLORS.textAccent : 'transparent'}
+              color={note.pinned ? colors.textAccent : colors.textTertiary}
+              fill={note.pinned ? colors.textAccent : 'transparent'}
             />
           </TouchableOpacity>
         ) : note.pinned ? (
-          <Pin size={14} color={COLORS.textAccent} fill={COLORS.textAccent} />
+          <Pin size={14} color={colors.textAccent} fill={colors.textAccent} />
         ) : null}
       </View>
 
-      <Text style={styles.contentPreview} numberOfLines={2}>
+      <Text
+        style={[styles.contentPreview, { color: colors.textSecondary }]}
+        numberOfLines={2}
+      >
         {note.content}
       </Text>
 
       <View style={styles.footerRow}>
-        <Text style={styles.dateText}>{note.updatedAt || note.createdAt}</Text>
+        <Text style={[styles.dateText, { color: colors.textTertiary }]}>
+          {note.updatedAt || note.createdAt}
+        </Text>
       </View>
     </TouchableOpacity>
   );
@@ -62,21 +81,15 @@ export const NoteCard: React.FC<NoteCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     gap: 8,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
+    shadowOpacity: 0.03,
     shadowRadius: 3,
     elevation: 1,
-  },
-  cardPinned: {
-    borderColor: '#bfdbfe',
-    backgroundColor: '#ffffff',
   },
   headerRow: {
     flexDirection: 'row',
@@ -87,19 +100,14 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.textPrimary,
     flex: 1,
   },
   pinBtn: {
     padding: 4,
     borderRadius: RADIUS.full,
   },
-  pinBtnActive: {
-    backgroundColor: COLORS.accentSoft,
-  },
   contentPreview: {
     fontSize: 14,
-    color: COLORS.textSecondary,
     lineHeight: 20,
   },
   footerRow: {
@@ -110,6 +118,5 @@ const styles = StyleSheet.create({
   dateText: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.textTertiary,
   },
 });

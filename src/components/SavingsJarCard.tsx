@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { PiggyBank, Plus, Minus, Target, Calendar } from 'lucide-react-native';
+import { PiggyBank, Plus, Minus, Calendar } from 'lucide-react-native';
 import { SavingsJar } from '../types/savings';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
 import { formatINR } from '../utils/formatCurrency';
+import { useTheme } from '../context/ThemeContext';
 
 interface SavingsJarCardProps {
   jar: SavingsJar;
@@ -16,6 +17,7 @@ export const SavingsJarCard: React.FC<SavingsJarCardProps> = ({
   onDeposit,
   onWithdraw,
 }) => {
+  const { colors, isDark } = useTheme();
   const percent =
     jar.targetAmount > 0
       ? Math.min(Math.round((jar.currentAmount / jar.targetAmount) * 100), 100)
@@ -24,25 +26,39 @@ export const SavingsJarCard: React.FC<SavingsJarCardProps> = ({
   const jarColor = jar.color || '#16a34a';
 
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
       {/* Top Row: Icon, Name, Target */}
       <View style={styles.topRow}>
         <View style={styles.leftInfo}>
-          <View style={[styles.iconWrap, { backgroundColor: `${jarColor}15` }]}>
+          <View
+            style={[
+              styles.iconWrap,
+              { backgroundColor: isDark ? `${jarColor}25` : `${jarColor}15` },
+            ]}
+          >
             <PiggyBank size={20} color={jarColor} />
           </View>
           <View>
-            <Text style={styles.jarName}>{jar.name}</Text>
+            <Text style={[styles.jarName, { color: colors.textPrimary }]}>
+              {jar.name}
+            </Text>
             {jar.targetDate ? (
               <View style={styles.targetDateRow}>
-                <Calendar size={11} color={COLORS.textTertiary} />
-                <Text style={styles.targetDateText}>Target: {jar.targetDate}</Text>
+                <Calendar size={11} color={colors.textTertiary} />
+                <Text style={[styles.targetDateText, { color: colors.textTertiary }]}>
+                  Target: {jar.targetDate}
+                </Text>
               </View>
             ) : null}
           </View>
         </View>
 
-        <View style={styles.percentBadge}>
+        <View style={[styles.percentBadge, { backgroundColor: colors.cardSubtle }]}>
           <Text style={[styles.percentText, { color: jarColor }]}>{percent}%</Text>
         </View>
       </View>
@@ -50,19 +66,25 @@ export const SavingsJarCard: React.FC<SavingsJarCardProps> = ({
       {/* Amount Progress Row */}
       <View style={styles.amountsRow}>
         <View>
-          <Text style={styles.amountLabel}>Saved</Text>
+          <Text style={[styles.amountLabel, { color: colors.textTertiary }]}>
+            Saved
+          </Text>
           <Text style={[styles.currentAmount, { color: jarColor }]}>
             {formatINR(jar.currentAmount)}
           </Text>
         </View>
         <View style={styles.rightTarget}>
-          <Text style={styles.amountLabel}>Goal</Text>
-          <Text style={styles.targetAmount}>{formatINR(jar.targetAmount)}</Text>
+          <Text style={[styles.amountLabel, { color: colors.textTertiary }]}>
+            Goal
+          </Text>
+          <Text style={[styles.targetAmount, { color: colors.textSecondary }]}>
+            {formatINR(jar.targetAmount)}
+          </Text>
         </View>
       </View>
 
       {/* Progress Track */}
-      <View style={styles.track}>
+      <View style={[styles.track, { backgroundColor: colors.cardSubtle }]}>
         <View
           style={[
             styles.bar,
@@ -75,11 +97,13 @@ export const SavingsJarCard: React.FC<SavingsJarCardProps> = ({
       <View style={styles.actionsRow}>
         <TouchableOpacity
           activeOpacity={0.7}
-          style={styles.actionBtnWithdraw}
+          style={[styles.actionBtnWithdraw, { backgroundColor: colors.cardSubtle }]}
           onPress={() => onWithdraw(jar)}
         >
-          <Minus size={14} color={COLORS.textSecondary} style={{ marginRight: 4 }} />
-          <Text style={styles.withdrawText}>Withdraw</Text>
+          <Minus size={14} color={colors.textSecondary} style={{ marginRight: 4 }} />
+          <Text style={[styles.withdrawText, { color: colors.textSecondary }]}>
+            Withdraw
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -97,12 +121,10 @@ export const SavingsJarCard: React.FC<SavingsJarCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -130,7 +152,6 @@ const styles = StyleSheet.create({
   jarName: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   targetDateRow: {
     flexDirection: 'row',
@@ -140,11 +161,9 @@ const styles = StyleSheet.create({
   },
   targetDateText: {
     fontSize: 11,
-    color: COLORS.textTertiary,
     fontWeight: '500',
   },
   percentBadge: {
-    backgroundColor: COLORS.cardSubtle,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: RADIUS.full,
@@ -164,7 +183,6 @@ const styles = StyleSheet.create({
   amountLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.textTertiary,
     textTransform: 'uppercase',
   },
   currentAmount: {
@@ -175,12 +193,10 @@ const styles = StyleSheet.create({
   targetAmount: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.textSecondary,
     marginTop: 2,
   },
   track: {
     height: 8,
-    backgroundColor: COLORS.cardSubtle,
     borderRadius: RADIUS.full,
     overflow: 'hidden',
   },
@@ -199,13 +215,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: SPACING.sm + 2,
-    backgroundColor: COLORS.cardSubtle,
     borderRadius: RADIUS.md,
   },
   withdrawText: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textSecondary,
   },
   actionBtnDeposit: {
     flex: 1.3,

@@ -5,13 +5,14 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
-  TouchableWithoutFeedback,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Plan } from '../types/plan';
 import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface PlanFormModalProps {
   visible: boolean;
@@ -26,6 +27,7 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
   onSubmit,
   initialPlan,
 }) => {
+  const { colors } = useTheme();
   const [name, setName] = useState('');
   const [targetDate, setTargetDate] = useState('');
   const [description, setDescription] = useState('');
@@ -63,25 +65,26 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.keyboardContainer}
+      <Pressable style={styles.overlay} onPress={onClose}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardContainer}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.modalCard, { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }]}
           >
-            <TouchableWithoutFeedback>
-              <View style={styles.modalCard}>
-                <Text style={styles.modalTitle}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
                   {isEditing ? 'Edit Plan' : 'New Plan'}
                 </Text>
 
                 {/* Plan Name */}
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>PLAN NAME</Text>
+                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>PLAN NAME</Text>
                   <TextInput
-                    style={styles.textInput}
+                    style={[styles.textInput, { backgroundColor: colors.cardSubtle, borderColor: colors.border, color: colors.textPrimary }]}
                     placeholder="e.g., Atlas Project"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     value={name}
                     onChangeText={setName}
                     autoFocus={!isEditing}
@@ -90,11 +93,11 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
 
                 {/* Target Date */}
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>TARGET DATE</Text>
+                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>TARGET DATE</Text>
                   <TextInput
-                    style={styles.textInput}
+                    style={[styles.textInput, { backgroundColor: colors.cardSubtle, borderColor: colors.border, color: colors.textPrimary }]}
                     placeholder="e.g., Sep 30"
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     value={targetDate}
                     onChangeText={setTargetDate}
                   />
@@ -102,11 +105,11 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
 
                 {/* Optional Description */}
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>DESCRIPTION (OPTIONAL)</Text>
+                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>DESCRIPTION (OPTIONAL)</Text>
                   <TextInput
-                    style={[styles.textInput, styles.textArea]}
+                    style={[styles.textInput, styles.textArea, { backgroundColor: colors.cardSubtle, borderColor: colors.border, color: colors.textPrimary }]}
                     placeholder="Brief description or milestones..."
-                    placeholderTextColor={COLORS.textTertiary}
+                    placeholderTextColor={colors.textTertiary}
                     value={description}
                     onChangeText={setDescription}
                     multiline
@@ -121,13 +124,14 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
                     style={styles.cancelButton}
                     onPress={onClose}
                   >
-                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                    <Text style={[styles.cancelButtonText, { color: colors.textSecondary }]}>Cancel</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     activeOpacity={0.7}
                     style={[
                       styles.submitButton,
+                      { backgroundColor: colors.textAccent },
                       (!name.trim() || !targetDate.trim()) && styles.submitButtonDisabled,
                     ]}
                     onPress={handleSubmit}
@@ -138,11 +142,9 @@ export const PlanFormModal: React.FC<PlanFormModalProps> = ({
                     </Text>
                   </TouchableOpacity>
                 </View>
-              </View>
-            </TouchableWithoutFeedback>
-          </KeyboardAvoidingView>
-        </View>
-      </TouchableWithoutFeedback>
+          </Pressable>
+        </KeyboardAvoidingView>
+      </Pressable>
     </Modal>
   );
 };

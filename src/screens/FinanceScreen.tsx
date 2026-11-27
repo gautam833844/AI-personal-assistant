@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,17 +7,20 @@ import {
   TouchableOpacity,
   TextInput,
   Modal,
+  Share,
   Alert,
 } from 'react-native';
 import {
   Plus,
   Wallet,
   PiggyBank,
-  Check,
-  TrendingDown,
   AlertCircle,
   CheckCircle2,
-  Filter,
+  Search,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Download,
 } from 'lucide-react-native';
 import { CategoryExpenseChart } from '../components/CategoryExpenseChart';
 import { ExpenseItem } from '../components/ExpenseItem';
@@ -25,11 +28,17 @@ import { AddExpenseModal } from '../components/AddExpenseModal';
 import { SavingsJarCard } from '../components/SavingsJarCard';
 import { DepositWithdrawModal } from '../components/DepositWithdrawModal';
 import { AddJarModal } from '../components/AddJarModal';
-import { Expense, BudgetConfig, PaymentMethod } from '../types/expense';
+import { Expense, BudgetConfig, normalizeCategory } from '../types/expense';
 import { SavingsJar } from '../types/savings';
 import { RADIUS, SPACING } from '../constants/theme';
 import { formatINR } from '../utils/formatCurrency';
 import { useTheme } from '../context/ThemeContext';
+import { exportExpensesAsCsv } from '../services/storageService';
+import {
+  getLocalMonthString,
+  formatMonthYearLabel,
+  shiftMonthYear,
+} from '../utils/dateUtils';
 
 interface FinanceScreenProps {
   expenses: Expense[];
@@ -62,6 +71,9 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isAddJarOpen, setIsAddJarOpen] = useState(false);
   const [selectedMethodFilter, setSelectedMethodFilter] = useState<string>('All');
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedMonth, setSelectedMonth] = useState<string | 'ALL'>(getLocalMonthString());
 
   // Budget edit modal
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
@@ -72,18 +84,55 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
   const [jarModalMode, setJarModalMode] = useState<'deposit' | 'withdraw'>('deposit');
   const [isDepositWithdrawOpen, setIsDepositWithdrawOpen] = useState(false);
 
-  // Filtered expenses
-  const filteredExpenses =
-    selectedMethodFilter === 'All'
-      ? expenses
-      : expenses.filter((e) => e.paymentMethod === selectedMethodFilter);
+  // Scope expenses to selected month (or all)
+  const monthScopedExpenses = useMemo(() => {
+    if (selectedMonth === 'ALL') return expenses;
+    return expenses.filter((e) => e.date.startsWith(selectedMonth));
+  }, [expenses, selectedMonth]);
 
-  // Budget calculations
-  const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
+  // Apply payment method, category, and search filters
+  const filteredExpenses = useMemo(() => {
+    return monthScopedExpenses.filter((e) => {
+      if (selectedMethodFilter !== 'All' && e.paymentMethod !== selectedMethodFilter) {
+        return false;
+      }
+      if (
+        selectedCategoryFilter &&
+        normalizeCategory(e.category) !== selectedCategoryFilter
+      ) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matches =
+          e.title.toLowerCase().includes(q) ||
+          (e.notes && e.notes.toLowerCase().includes(q)) ||
+          (e.tag && e.tag.toLowerCase().includes(q)) ||
+          normalizeCategory(e.category).toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      return true;
+    });
+  }, [monthScopedExpenses, selectedMethodFilter, selectedCategoryFilter, searchQuery]);
+
+  // Budget calculations for selected period
+  const totalSpent = useMemo(
+    () => monthScopedExpenses.reduce((sum, e) => sum + e.amount, 0),
+    [monthScopedExpenses]
+  );
   const remainingBudget = budget.monthlyBudget - totalSpent;
   const isOverBudget = remainingBudget < 0;
   const percentUsed =
     budget.monthlyBudget > 0 ? (totalSpent / budget.monthlyBudget) * 100 : 0;
+
+  // Compact Payment Method Breakdown
+  const paymentSplit = useMemo(() => {
+    const split = { UPI: 0, Cash: 0, Card: 0, NetBanking: 0 };
+    monthScopedExpenses.forEach((e) => {
+      split[e.paymentMethod] = (split[e.paymentMethod] || 0) + e.amount;
+    });
+    return split;
+  }, [monthScopedExpenses]);
 
   const handleSaveBudget = () => {
     const val = parseFloat(budgetInput);
@@ -93,6 +142,22 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
         monthYear: budget.monthYear,
       });
       setIsBudgetModalOpen(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    if (filteredExpenses.length === 0) {
+      Alert.alert('Nothing to Export', 'No expenses match the current filter.');
+      return;
+    }
+    try {
+      const csv = exportExpensesAsCsv(filteredExpenses);
+      await Share.share({
+        title: `expenses_${selectedMonth}.csv`,
+        message: csv,
+      });
+    } catch {
+      Alert.alert('Export Failed', 'Unable to share CSV export.');
     }
   };
 
@@ -114,6 +179,7 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
         style={styles.scrollView}
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
         <View style={styles.header}>
@@ -126,23 +192,42 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
             </Text>
           </View>
 
-          {/* "+ Add" Button */}
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={[styles.headerAddBtn, { backgroundColor: colors.textAccent }]}
-            onPress={() => {
-              if (activeTab === 'expenses') {
-                setIsAddExpenseOpen(true);
-              } else {
-                setIsAddJarOpen(true);
-              }
-            }}
-          >
-            <Plus size={16} color="#ffffff" strokeWidth={2.5} />
-            <Text style={styles.headerAddBtnText}>
-              {activeTab === 'expenses' ? 'Add' : 'New Jar'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            {activeTab === 'expenses' && (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                style={[
+                  styles.csvBtn,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+                onPress={handleExportCsv}
+                accessibilityRole="button"
+                accessibilityLabel="Export expenses as CSV"
+              >
+                <Download size={15} color={colors.textAccent} />
+                <Text style={[styles.csvBtnText, { color: colors.textAccent }]}>
+                  CSV
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[styles.headerAddBtn, { backgroundColor: colors.textAccent }]}
+              onPress={() => {
+                if (activeTab === 'expenses') {
+                  setIsAddExpenseOpen(true);
+                } else {
+                  setIsAddJarOpen(true);
+                }
+              }}
+            >
+              <Plus size={16} color="#ffffff" strokeWidth={2.5} />
+              <Text style={styles.headerAddBtnText}>
+                {activeTab === 'expenses' ? 'Add' : 'New Jar'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* View Switcher: Expenses vs Savings Jars */}
@@ -213,6 +298,76 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
 
         {activeTab === 'expenses' ? (
           <>
+            {/* Month Navigator Pill */}
+            <View style={styles.monthBar}>
+              <View
+                style={[
+                  styles.monthSwitcher,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  style={styles.monthArrow}
+                  onPress={() =>
+                    setSelectedMonth((m) =>
+                      m === 'ALL' ? getLocalMonthString() : shiftMonthYear(m, -1)
+                    )
+                  }
+                >
+                  <ChevronLeft size={16} color={colors.textPrimary} />
+                </TouchableOpacity>
+
+                <Text style={[styles.monthLabel, { color: colors.textPrimary }]}>
+                  {selectedMonth === 'ALL'
+                    ? 'All Months'
+                    : formatMonthYearLabel(selectedMonth)}
+                </Text>
+
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  style={styles.monthArrow}
+                  onPress={() =>
+                    setSelectedMonth((m) =>
+                      m === 'ALL' ? getLocalMonthString() : shiftMonthYear(m, 1)
+                    )
+                  }
+                >
+                  <ChevronRight size={16} color={colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={[
+                  styles.allMonthsBtn,
+                  {
+                    backgroundColor:
+                      selectedMonth === 'ALL' ? colors.textAccent : colors.cardSubtle,
+                    borderColor:
+                      selectedMonth === 'ALL' ? colors.textAccent : colors.border,
+                  },
+                ]}
+                onPress={() =>
+                  setSelectedMonth((m) =>
+                    m === 'ALL' ? getLocalMonthString() : 'ALL'
+                  )
+                }
+              >
+                <Text
+                  style={[
+                    styles.allMonthsText,
+                    {
+                      color:
+                        selectedMonth === 'ALL' ? '#ffffff' : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {selectedMonth === 'ALL' ? 'This Month' : 'All Time'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
             {/* 1. Monthly Budget Progress Card */}
             <View
               style={[
@@ -223,7 +378,7 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
               <View style={styles.budgetHeader}>
                 <View>
                   <Text style={[styles.budgetLabel, { color: colors.textTertiary }]}>
-                    THIS MONTH'S SPEND
+                    {selectedMonth === 'ALL' ? 'TOTAL SPENT (ALL)' : "MONTH'S SPEND"}
                   </Text>
                   <Text style={[styles.budgetTotalAmount, { color: colors.textPrimary }]}>
                     {formatINR(totalSpent)}
@@ -293,16 +448,38 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
                   {Math.round(percentUsed)}% of budget
                 </Text>
               </View>
+
+              {/* Compact Payment Mode Totals */}
+              <View
+                style={[
+                  styles.paymentSplitRow,
+                  { borderTopColor: colors.borderSubtle },
+                ]}
+              >
+                <Text style={[styles.splitItem, { color: colors.textSecondary }]}>
+                  UPI: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatINR(paymentSplit.UPI)}</Text>
+                </Text>
+                <Text style={[styles.splitItem, { color: colors.textSecondary }]}>
+                  Cash: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatINR(paymentSplit.Cash)}</Text>
+                </Text>
+                <Text style={[styles.splitItem, { color: colors.textSecondary }]}>
+                  Card: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatINR(paymentSplit.Card)}</Text>
+                </Text>
+              </View>
             </View>
 
-            {/* 2. Simple Category Breakdown Chart */}
-            <CategoryExpenseChart expenses={expenses} />
+            {/* 2. Simple Category Breakdown Chart (Interactive tap-to-filter!) */}
+            <CategoryExpenseChart
+              expenses={monthScopedExpenses}
+              selectedCategory={selectedCategoryFilter}
+              onSelectCategory={setSelectedCategoryFilter}
+            />
 
             {/* 3. Recent Transactions List */}
             <View style={styles.transactionsSection}>
               <View style={styles.txHeaderRow}>
                 <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                  Recent Expenses
+                  Recent Expenses ({filteredExpenses.length})
                 </Text>
 
                 {/* Payment Method Filter Chips */}
@@ -341,6 +518,44 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
                 </View>
               </View>
 
+              {/* Search Expenses & Active Category Chip */}
+              <View
+                style={[
+                  styles.searchBar,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Search size={15} color={colors.textTertiary} />
+                <TextInput
+                  style={[styles.searchInput, { color: colors.textPrimary }]}
+                  placeholder="Search expenses, notes or #tags..."
+                  placeholderTextColor={colors.textTertiary}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                />
+                {searchQuery.length > 0 && (
+                  <TouchableOpacity onPress={() => setSearchQuery('')}>
+                    <X size={14} color={colors.textTertiary} />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {selectedCategoryFilter && (
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  style={[
+                    styles.activeFilterBanner,
+                    { backgroundColor: colors.accentSoft, borderColor: colors.textAccent },
+                  ]}
+                  onPress={() => setSelectedCategoryFilter(null)}
+                >
+                  <Text style={[styles.activeFilterText, { color: colors.textAccent }]}>
+                    Filtered by Category: {selectedCategoryFilter}
+                  </Text>
+                  <X size={14} color={colors.textAccent} />
+                </TouchableOpacity>
+              )}
+
               {filteredExpenses.length === 0 ? (
                 <View
                   style={[
@@ -349,7 +564,7 @@ export const FinanceScreen: React.FC<FinanceScreenProps> = ({
                   ]}
                 >
                   <Text style={[styles.emptyBoxText, { color: colors.textTertiary }]}>
-                    No expenses found for {selectedMethodFilter}
+                    No expenses match your filters
                   </Text>
                 </View>
               ) : (
@@ -514,7 +729,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.md,
     paddingBottom: 110,
-    gap: SPACING.xl,
+    gap: SPACING.lg + 2,
   },
   header: {
     flexDirection: 'row',
@@ -530,6 +745,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  csvBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    gap: 4,
+  },
+  csvBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   headerAddBtn: {
     flexDirection: 'row',
@@ -568,6 +801,40 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 13,
+  },
+  monthBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  monthSwitcher: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    gap: 10,
+  },
+  monthArrow: {
+    padding: 4,
+  },
+  monthLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    minWidth: 74,
+    textAlign: 'center',
+  },
+  allMonthsBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  allMonthsText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   budgetCard: {
     borderRadius: RADIUS.lg,
@@ -632,8 +899,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  paymentSplitRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: SPACING.sm,
+    borderTopWidth: 1,
+  },
+  splitItem: {
+    fontSize: 11.5,
+    fontWeight: '500',
+  },
   transactionsSection: {
-    gap: SPACING.md,
+    gap: SPACING.sm + 2,
   },
   txHeaderRow: {
     flexDirection: 'row',
@@ -655,6 +932,33 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 11.5,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13.5,
+    paddingVertical: 2,
+  },
+  activeFilterBanner: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+  },
+  activeFilterText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   emptyBox: {
     padding: SPACING.xl,

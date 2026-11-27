@@ -11,7 +11,8 @@ import { Plus, Search, ArrowLeft, X } from 'lucide-react-native';
 import { NoteCard } from '../components/NoteCard';
 import { NoteEditorModal } from '../components/NoteEditorModal';
 import { Note } from '../types/note';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface NotesScreenProps {
   onBack: () => void;
@@ -31,11 +32,11 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
   onDeleteNote,
   onTogglePin,
 }) => {
+  const { colors } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
 
-  // Handle save from editor modal
   const handleEditorSave = (noteData: {
     title: string;
     content: string;
@@ -45,13 +46,11 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
     setSelectedNote(null);
   };
 
-  // Handle delete from editor modal
   const handleEditorDelete = (id: string) => {
     onDeleteNote(id);
     setSelectedNote(null);
   };
 
-  // Filter notes by search query
   const filteredNotes = notes.filter((n) => {
     if (!searchQuery.trim()) return true;
     const query = searchQuery.toLowerCase();
@@ -61,26 +60,30 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
     );
   });
 
-  // Separate pinned and unpinned notes
   const pinnedNotes = filteredNotes.filter((n) => n.pinned);
   const otherNotes = filteredNotes.filter((n) => !n.pinned);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.bgApp }]}>
       {/* Header with Back Button */}
       <View style={styles.header}>
         <TouchableOpacity
           activeOpacity={0.7}
-          style={styles.backBtn}
+          style={[
+            styles.backBtn,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
           onPress={onBack}
           accessibilityRole="button"
           accessibilityLabel="Back to More"
         >
-          <ArrowLeft size={20} color={COLORS.textPrimary} />
+          <ArrowLeft size={20} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Notes</Text>
-          <Text style={styles.headerSubtitle}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+            Notes
+          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
             {notes.length} {notes.length === 1 ? 'note' : 'notes'}
           </Text>
         </View>
@@ -88,12 +91,17 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
 
       {/* Search Bar */}
       <View style={styles.searchWrapper}>
-        <View style={styles.searchBar}>
-          <Search size={16} color={COLORS.textTertiary} />
+        <View
+          style={[
+            styles.searchBar,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Search size={16} color={colors.textTertiary} />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: colors.textPrimary }]}
             placeholder="Search notes..."
-            placeholderTextColor={COLORS.textTertiary}
+            placeholderTextColor={colors.textTertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
@@ -102,7 +110,7 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
               onPress={() => setSearchQuery('')}
               style={styles.clearBtn}
             >
-              <X size={14} color={COLORS.textTertiary} />
+              <X size={14} color={colors.textTertiary} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -116,7 +124,9 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
         {/* Pinned Notes Section */}
         {pinnedNotes.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>PINNED</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+              PINNED
+            </Text>
             <View style={styles.notesGrid}>
               {pinnedNotes.map((note) => (
                 <NoteCard
@@ -136,7 +146,9 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
         {/* All/Other Notes Section */}
         <View style={styles.section}>
           {pinnedNotes.length > 0 ? (
-            <Text style={styles.sectionTitle}>OTHER NOTES</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+              OTHER NOTES
+            </Text>
           ) : null}
 
           {otherNotes.length > 0 ? (
@@ -154,8 +166,13 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
               ))}
             </View>
           ) : pinnedNotes.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
                 {searchQuery ? 'No notes found' : 'No notes yet. Tap + to create one.'}
               </Text>
             </View>
@@ -166,7 +183,10 @@ export const NotesScreen: React.FC<NotesScreenProps> = ({
       {/* Floating Action Button (+) */}
       <TouchableOpacity
         activeOpacity={0.8}
-        style={styles.fab}
+        style={[
+          styles.fab,
+          { backgroundColor: colors.textAccent, shadowColor: colors.textAccent },
+        ]}
         onPress={() => {
           setSelectedNote(null);
           setIsEditorOpen(true);
@@ -196,7 +216,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     position: 'relative',
-    backgroundColor: COLORS.bgApp,
   },
   header: {
     flexDirection: 'row',
@@ -210,9 +229,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -222,12 +239,10 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   headerSubtitle: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textSecondary,
   },
   searchWrapper: {
     paddingHorizontal: SPACING.xl,
@@ -236,9 +251,7 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.lg,
     paddingHorizontal: SPACING.md,
     paddingVertical: 8,
@@ -247,7 +260,6 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: COLORS.textPrimary,
     padding: 0,
   },
   clearBtn: {
@@ -268,16 +280,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textSecondary,
     letterSpacing: 0.6,
   },
   notesGrid: {
     gap: SPACING.md,
   },
   emptyCard: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     padding: SPACING.xl,
     alignItems: 'center',
@@ -285,19 +294,16 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color: COLORS.textTertiary,
   },
   fab: {
     position: 'absolute',
     right: SPACING.xl,
-    bottom: 80,
+    bottom: 84,
     width: 54,
     height: 54,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.textAccent,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: COLORS.textAccent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,

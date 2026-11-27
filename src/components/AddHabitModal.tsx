@@ -10,9 +10,10 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { X, Flame } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { Habit } from '../types/habit';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface AddHabitModalProps {
   visible: boolean;
@@ -35,6 +36,7 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
   onClose,
   onAddHabit,
 }) => {
+  const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [iconName, setIconName] = useState('Sparkles');
   const [color, setColor] = useState(HABIT_COLORS[0]);
@@ -61,21 +63,35 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
           <TouchableWithoutFeedback>
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={styles.modalContent}
+              style={[
+                styles.modalContent,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
             >
               <View style={styles.header}>
-                <Text style={styles.headerTitle}>New Daily Habit</Text>
+                <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+                  New Daily Habit
+                </Text>
                 <TouchableOpacity activeOpacity={0.7} style={styles.closeBtn} onPress={onClose}>
-                  <X size={20} color={COLORS.textSecondary} />
+                  <X size={20} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>HABIT TITLE</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  HABIT TITLE
+                </Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[
+                    styles.textInput,
+                    {
+                      backgroundColor: colors.cardSubtle,
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                    },
+                  ]}
                   placeholder="e.g. Meditate 10 mins, Drink Green Tea"
-                  placeholderTextColor={COLORS.textTertiary}
+                  placeholderTextColor={colors.textTertiary}
                   value={title}
                   onChangeText={setTitle}
                   autoFocus
@@ -83,7 +99,9 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
               </View>
 
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>CATEGORY ICON</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  CATEGORY ICON
+                </Text>
                 <View style={styles.iconsRow}>
                   {HABIT_ICONS.map((item) => {
                     const isSelected = iconName === item.name;
@@ -91,10 +109,30 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                       <TouchableOpacity
                         key={item.name}
                         activeOpacity={0.7}
-                        style={[styles.iconChip, isSelected && styles.iconChipSelected]}
+                        style={[
+                          styles.iconChip,
+                          {
+                            backgroundColor: isSelected
+                              ? colors.accentSoft
+                              : colors.cardSubtle,
+                            borderColor: isSelected
+                              ? colors.textAccent
+                              : colors.border,
+                          },
+                        ]}
                         onPress={() => setIconName(item.name)}
                       >
-                        <Text style={[styles.iconChipText, isSelected && styles.iconChipTextSelected]}>
+                        <Text
+                          style={[
+                            styles.iconChipText,
+                            {
+                              color: isSelected
+                                ? colors.textAccent
+                                : colors.textSecondary,
+                              fontWeight: isSelected ? '700' : '600',
+                            },
+                          ]}
+                        >
                           {item.label}
                         </Text>
                       </TouchableOpacity>
@@ -104,7 +142,9 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
               </View>
 
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>THEME COLOR</Text>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  THEME COLOR
+                </Text>
                 <View style={styles.colorsRow}>
                   {HABIT_COLORS.map((c) => {
                     const isSelected = color === c;
@@ -115,7 +155,10 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
                         style={[
                           styles.colorCircle,
                           { backgroundColor: c },
-                          isSelected && styles.colorCircleSelected,
+                          isSelected && {
+                            borderWidth: 3,
+                            borderColor: colors.textPrimary,
+                          },
                         ]}
                         onPress={() => setColor(c)}
                       />
@@ -125,13 +168,23 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
               </View>
 
               <View style={styles.actionsRow}>
-                <TouchableOpacity activeOpacity={0.7} style={styles.cancelBtn} onPress={onClose}>
-                  <Text style={styles.cancelText}>Cancel</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  style={[styles.cancelBtn, { backgroundColor: colors.cardSubtle }]}
+                  onPress={onClose}
+                >
+                  <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
+                    Cancel
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   activeOpacity={0.8}
-                  style={[styles.saveBtn, !title.trim() && styles.btnDisabled]}
+                  style={[
+                    styles.saveBtn,
+                    { backgroundColor: colors.textAccent },
+                    !title.trim() && styles.btnDisabled,
+                  ]}
                   onPress={handleSave}
                   disabled={!title.trim()}
                 >
@@ -149,13 +202,13 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: COLORS.card,
     borderTopLeftRadius: RADIUS.xl,
     borderTopRightRadius: RADIUS.xl,
+    borderWidth: 1,
     paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.lg,
     paddingBottom: SPACING.xxl + 16,
@@ -169,7 +222,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   closeBtn: {
     padding: 4,
@@ -180,18 +232,14 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textSecondary,
     letterSpacing: 0.6,
   },
   textInput: {
-    backgroundColor: COLORS.cardSubtle,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.md,
     fontSize: 14,
-    color: COLORS.textPrimary,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   iconsRow: {
     flexDirection: 'row',
@@ -202,22 +250,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.cardSubtle,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  iconChipSelected: {
-    backgroundColor: COLORS.accentSoft,
-    borderColor: COLORS.textAccent,
   },
   iconChipText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  iconChipTextSelected: {
-    color: COLORS.textAccent,
-    fontWeight: '700',
   },
   colorsRow: {
     flexDirection: 'row',
@@ -228,10 +264,6 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: RADIUS.full,
   },
-  colorCircleSelected: {
-    borderWidth: 3,
-    borderColor: '#0f172a',
-  },
   actionsRow: {
     flexDirection: 'row',
     gap: SPACING.md,
@@ -241,19 +273,16 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardSubtle,
     alignItems: 'center',
   },
   cancelText: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.textSecondary,
   },
   saveBtn: {
     flex: 2,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.textAccent,
     alignItems: 'center',
   },
   btnDisabled: {
