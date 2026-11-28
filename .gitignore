@@ -18,6 +18,12 @@ build/
 .expo/
 .expo-shared/
 web-build/
+android/
+ios/
+*.apk
+*.aab
+*.jks
+*.keystore
 
 # Editor directories and files
 .vscode/*

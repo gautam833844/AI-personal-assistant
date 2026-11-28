@@ -1,0 +1,219 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+    paths-ignore:
+      - 'backend/**'
+      - '**.md'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'backend/**'
+      - '**.md'
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Android build variant'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+      architectures:
+        description: 'Target CPU architectures'
+        required: true
+        default: 'armeabi-v7a,arm64-v8a'
+        type: choice
+        options:
+          - armeabi-v7a,arm64-v8a
+          - armeabi-v7a,arm64-v8a,x86,x86_64
+      publish_release:
+        description: 'Publish downloadable APK to GitHub Releases'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android-apk:
+    name: Build & Publish Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript type check
+        run: npm run ts:check
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle & cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Generate Android native project (Expo Prebuild)
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Configure optional release keystore (if secrets provided)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android/app/release.keystore
+            node -e '
+              const fs = require("fs");
+              const p = "android/app/build.gradle";
+              let gradle = fs.readFileSync(p, "utf8");
+              const releaseSigningBlock = `signingConfigs {\n        release {\n            storeFile file("release.keystore")\n            storePassword System.getenv("KEYSTORE_PASS")\n            keyAlias System.getenv("KEY_ALIAS")\n            keyPassword System.getenv("KEY_PASS")\n        }\n        debug {`;
+              gradle = gradle.replace("signingConfigs {\n        debug {", releaseSigningBlock);
+              gradle = gradle.replace(
+                /release\s*\{\s*([\s\S]*?)signingConfig signingConfigs\.debug/,
+                "release {\n            $1signingConfig signingConfigs.release"
+              );
+              fs.writeFileSync(p, gradle);
+            '
+            echo "Configured custom release signing keystore."
+          else
+            echo "No custom keystore secrets set; using Expo default signingConfig."
+          fi
+
+      - name: Build Android APK via Gradle
+        id: build_apk
+        env:
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          BUILD_TYPE="${{ inputs.build_type || 'release' }}"
+          ARCHS="${{ inputs.architectures || 'armeabi-v7a,arm64-v8a' }}"
+          chmod +x android/gradlew
+
+          if [ "$BUILD_TYPE" = "debug" ]; then
+            GRADLE_TASK="assembleDebug"
+            RAW_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          else
+            GRADLE_TASK="assembleRelease"
+            RAW_APK="android/app/build/outputs/apk/release/app-release.apk"
+          fi
+
+          cd android
+          ./gradlew "$GRADLE_TASK" \
+            -PreactNativeArchitectures="$ARCHS" \
+            --no-daemon
+          cd ..
+
+          if [ ! -f "$RAW_APK" ]; then
+            echo "::error::Expected APK not found at $RAW_APK"
+            exit 1
+          fi
+
+          APP_VERSION=$(node -p "require('./app.json').expo.version")
+          SHORT_SHA="${GITHUB_SHA::7}"
+          mkdir -p apk-output release-assets
+
+          OUT_NAME="Personal-Assistant-v${APP_VERSION}-${BUILD_TYPE}-${SHORT_SHA}.apk"
+          cp "$RAW_APK" "apk-output/${OUT_NAME}"
+          sha256sum "apk-output/${OUT_NAME}" > "apk-output/${OUT_NAME}.sha256"
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            REL_NAME="Personal-Assistant-${GITHUB_REF_NAME}-${BUILD_TYPE}.apk"
+          else
+            REL_NAME="Personal-Assistant-latest-${BUILD_TYPE}.apk"
+          fi
+          cp "$RAW_APK" "release-assets/${REL_NAME}"
+          sha256sum "release-assets/${REL_NAME}" > "release-assets/${REL_NAME}.sha256"
+
+          APK_SIZE=$(du -h "apk-output/${OUT_NAME}" | cut -f1)
+          echo "apk_path=apk-output/${OUT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${OUT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "release_apk_name=${REL_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_size=${APK_SIZE}" >> "$GITHUB_OUTPUT"
+          echo "app_version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "build_type=${BUILD_TYPE}" >> "$GITHUB_OUTPUT"
+          echo "archs=${ARCHS}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build_apk.outputs.apk_name }}
+          path: apk-output/*
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases (1-tap download)
+        if: >-
+          github.event_name != 'pull_request' &&
+          (startsWith(github.ref, 'refs/tags/v') ||
+           github.ref == 'refs/heads/main' ||
+           (github.event_name == 'workflow_dispatch' && inputs.publish_release))
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest-apk' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && format('Personal Assistant {0}', github.ref_name) || format('Personal Assistant Latest APK (v{0})', steps.build_apk.outputs.app_version) }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          make_latest: ${{ startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
+          overwrite_files: true
+          body: |
+            ### Personal Assistant (Offline-First Task, Expense & Savings Tracker)
+            - **Version:** `v${{ steps.build_apk.outputs.app_version }}` (`${{ steps.build_apk.outputs.build_type }}`)
+            - **Commit:** `${{ github.sha }}`
+            - **Architectures:** `${{ steps.build_apk.outputs.archs }}`
+            - **APK Size:** `${{ steps.build_apk.outputs.apk_size }}`
+
+            #### How to Install on Android:
+            1. Tap **`${{ steps.build_apk.outputs.release_apk_name }}`** under **Assets** below to download directly on your phone.
+            2. Open the downloaded `.apk` file and allow **"Install from unknown apps"** if prompted.
+          files: |
+            release-assets/*.apk
+            release-assets/*.sha256
+
+      - name: Write Build Summary
+        run: |
+          {
+            echo "## Android APK Build Complete"
+            echo ""
+            echo "| Property | Value |"
+            echo "| --- | --- |"
+            echo "| **APK File** | \`${{ steps.build_apk.outputs.apk_name }}\` |"
+            echo "| **Size** | \`${{ steps.build_apk.outputs.apk_size }}\` |"
+            echo "| **Variant** | \`${{ steps.build_apk.outputs.build_type }}\` |"
+            echo "| **Architectures** | \`${{ steps.build_apk.outputs.archs }}\` |"
+            echo ""
+            echo "### Download Options"
+            echo "1. **Direct Phone Download (No Unzip Needed):** Open the repository **Releases** page (\`https://github.com/${{ github.repository }}/releases\`) and tap the \`.apk\` asset."
+            echo "2. **Workflow Artifact:** Scroll down to **Artifacts** on this workflow run."
+          } >> "$GITHUB_STEP_SUMMARY"

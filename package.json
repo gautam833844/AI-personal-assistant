@@ -7,6 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "prebuild:android": "expo prebuild --platform android --clean --no-install",
     "ts:check": "tsc --noEmit"
   },
   "dependencies": {

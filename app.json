@@ -4,12 +4,13 @@
     "slug": "personal-assistant",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "package": "com.personalassistant.atlas",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#f8fafc"
       }
