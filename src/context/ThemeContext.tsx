@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_COLORS, DARK_COLORS, ThemeColors } from '../constants/theme';
+import { refreshAllWidgets } from '../widgets/widgetUpdater';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -41,9 +42,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const setTheme = (mode: ThemeMode) => {
     setThemeState(mode);
-    AsyncStorage.setItem(THEME_STORAGE_KEY, mode).catch((err) =>
-      console.warn('[ThemeContext] Failed to save theme:', err)
-    );
+    AsyncStorage.setItem(THEME_STORAGE_KEY, mode)
+      .then(() => {
+        void refreshAllWidgets();
+      })
+      .catch((err) => console.warn('[ThemeContext] Failed to save theme:', err));
   };
 
   const toggleTheme = () => {

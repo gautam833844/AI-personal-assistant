@@ -2,6 +2,7 @@
   "expo": {
     "name": "Personal Assistant",
     "slug": "personal-assistant",
+    "scheme": "personal-assistant",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -13,12 +14,48 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#f8fafc"
-      }
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "SCHEDULE_EXACT_ALARM",
+        "USE_EXACT_ALARM",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE"
+      ]
     },
     "plugins": [
       "expo-notifications",
       "expo-asset",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "TodayOverviewWidget",
+              "label": "Today Overview",
+              "description": "Today's spend, remaining budget, pending tasks, routine & quick actions",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "RoutineTasksWidget",
+              "label": "Routine & Tasks",
+              "description": "Active daily routine block and top 3 pending tasks for today",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ]
     ],
     "web": {
       "bundler": "metro"

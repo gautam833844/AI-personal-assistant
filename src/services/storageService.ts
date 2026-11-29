@@ -7,6 +7,7 @@ import { Profile } from '../types/profile';
 import { Expense, BudgetConfig } from '../types/expense';
 import { SavingsJar } from '../types/savings';
 import { Habit } from '../types/habit';
+import { DailyRoutineState } from '../types/routine';
 import { INITIAL_SAMPLE_TASKS } from '../data/sampleTasks';
 import { INITIAL_SAMPLE_PLANS } from '../data/samplePlans';
 import { INITIAL_SAMPLE_NOTES } from '../data/sampleNotes';
@@ -15,6 +16,8 @@ import { INITIAL_SAMPLE_PROFILE } from '../data/sampleProfile';
 import { INITIAL_SAMPLE_EXPENSES, INITIAL_SAMPLE_BUDGET } from '../data/sampleExpenses';
 import { INITIAL_SAMPLE_SAVINGS } from '../data/sampleSavings';
 import { INITIAL_SAMPLE_HABITS } from '../data/sampleHabits';
+import { INITIAL_DAILY_ROUTINE } from '../data/sampleRoutine';
+import { refreshAllWidgets } from '../widgets/widgetUpdater';
 
 export const STORAGE_KEYS = {
   TASKS: '@per_ai_tasks',
@@ -29,6 +32,7 @@ export const STORAGE_KEYS = {
   SCRATCHPAD: '@per_ai_scratchpad',
   WHITEBOARD: '@per_ai_whiteboard',
   THEME: '@per_ai_theme',
+  DAILY_ROUTINE: '@per_ai_daily_routine',
 } as const;
 
 export interface WhiteboardStroke {
@@ -87,7 +91,9 @@ export async function loadTasks(): Promise<Task[]> {
 }
 
 export async function saveTasks(tasks: Task[]): Promise<boolean> {
-  return saveData<Task[]>(STORAGE_KEYS.TASKS, tasks);
+  const ok = await saveData<Task[]>(STORAGE_KEYS.TASKS, tasks);
+  void refreshAllWidgets();
+  return ok;
 }
 
 export async function loadPlans(): Promise<Plan[]> {
@@ -129,7 +135,9 @@ export async function loadExpenses(): Promise<Expense[]> {
 }
 
 export async function saveExpenses(expenses: Expense[]): Promise<boolean> {
-  return saveData<Expense[]>(STORAGE_KEYS.EXPENSES, expenses);
+  const ok = await saveData<Expense[]>(STORAGE_KEYS.EXPENSES, expenses);
+  void refreshAllWidgets();
+  return ok;
 }
 
 export async function loadBudget(): Promise<BudgetConfig> {
@@ -137,7 +145,9 @@ export async function loadBudget(): Promise<BudgetConfig> {
 }
 
 export async function saveBudget(budget: BudgetConfig): Promise<boolean> {
-  return saveData<BudgetConfig>(STORAGE_KEYS.BUDGET, budget);
+  const ok = await saveData<BudgetConfig>(STORAGE_KEYS.BUDGET, budget);
+  void refreshAllWidgets();
+  return ok;
 }
 
 // --- Savings Jars ---
@@ -176,6 +186,28 @@ export async function saveWhiteboardStrokes(strokes: WhiteboardStroke[]): Promis
   return saveData<WhiteboardStroke[]>(STORAGE_KEYS.WHITEBOARD, strokes);
 }
 
+// --- Daily Routine ---
+
+export async function loadDailyRoutine(): Promise<DailyRoutineState> {
+  const loaded = await loadData<DailyRoutineState>(
+    STORAGE_KEYS.DAILY_ROUTINE,
+    INITIAL_DAILY_ROUTINE
+  );
+  if (!loaded || !Array.isArray(loaded.items)) {
+    return INITIAL_DAILY_ROUTINE;
+  }
+  return {
+    masterMuted: Boolean(loaded.masterMuted),
+    items: loaded.items,
+  };
+}
+
+export async function saveDailyRoutine(routineState: DailyRoutineState): Promise<boolean> {
+  const ok = await saveData<DailyRoutineState>(STORAGE_KEYS.DAILY_ROUTINE, routineState);
+  void refreshAllWidgets();
+  return ok;
+}
+
 // --- 1-Click JSON Backup & Restore ---
 
 export interface FullAppBackup {
@@ -194,6 +226,7 @@ export interface FullAppBackup {
     scratchpad: string;
     whiteboard?: WhiteboardStroke[];
     theme?: string;
+    dailyRoutine?: DailyRoutineState;
   };
 }
 
@@ -211,6 +244,7 @@ export async function exportAllDataAsJson(): Promise<string> {
     scratchpad,
     whiteboard,
     savedTheme,
+    dailyRoutine,
   ] = await Promise.all([
     loadTasks(),
     loadPlans(),
@@ -224,10 +258,11 @@ export async function exportAllDataAsJson(): Promise<string> {
     loadScratchpad(),
     loadWhiteboardStrokes(),
     AsyncStorage.getItem(STORAGE_KEYS.THEME),
+    loadDailyRoutine(),
   ]);
 
   const backup: FullAppBackup = {
-    version: '1.1.0',
+    version: '1.2.0',
     exportedAt: new Date().toISOString(),
     data: {
       tasks,
@@ -242,6 +277,7 @@ export async function exportAllDataAsJson(): Promise<string> {
       scratchpad,
       whiteboard,
       theme: savedTheme || 'light',
+      dailyRoutine,
     },
   };
 
@@ -268,6 +304,7 @@ export async function importAllDataFromJson(jsonString: string): Promise<{ succe
       scratchpad,
       whiteboard,
       theme,
+      dailyRoutine,
     } = parsed.data;
 
     await Promise.all([
@@ -282,11 +319,15 @@ export async function importAllDataFromJson(jsonString: string): Promise<{ succe
       Array.isArray(habits) ? saveHabits(habits) : Promise.resolve(),
       typeof scratchpad === 'string' ? saveScratchpad(scratchpad) : Promise.resolve(),
       Array.isArray(whiteboard) ? saveWhiteboardStrokes(whiteboard) : Promise.resolve(),
+      dailyRoutine && Array.isArray(dailyRoutine.items)
+        ? saveDailyRoutine(dailyRoutine)
+        : Promise.resolve(),
       theme === 'light' || theme === 'dark'
         ? AsyncStorage.setItem(STORAGE_KEYS.THEME, theme)
         : Promise.resolve(),
     ]);
 
+    void refreshAllWidgets();
     return { success: true, message: 'Backup imported and restored successfully!' };
   } catch (error) {
     return { success: false, message: `Failed to parse backup JSON: ${error instanceof Error ? error.message : String(error)}` };

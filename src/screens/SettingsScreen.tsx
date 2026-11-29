@@ -45,11 +45,13 @@ import {
   saveHabits,
   saveScratchpad,
   saveWhiteboardStrokes,
+  saveDailyRoutine,
 } from '../services/storageService';
 import { INITIAL_SAMPLE_TASKS } from '../data/sampleTasks';
 import { INITIAL_SAMPLE_EXPENSES, INITIAL_SAMPLE_BUDGET } from '../data/sampleExpenses';
 import { INITIAL_SAMPLE_SAVINGS } from '../data/sampleSavings';
 import { INITIAL_SAMPLE_HABITS } from '../data/sampleHabits';
+import { INITIAL_DAILY_ROUTINE } from '../data/sampleRoutine';
 import { RADIUS, SPACING } from '../constants/theme';
 import appConfig from '../../app.json';
 
@@ -174,6 +176,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               saveHabits(INITIAL_SAMPLE_HABITS),
               saveScratchpad('Quick notes & thoughts...'),
               saveWhiteboardStrokes([]),
+              saveDailyRoutine(INITIAL_DAILY_ROUTINE),
             ]);
             Alert.alert('Reset Complete', 'Default sample data has been restored.', [
               {

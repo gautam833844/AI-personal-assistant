@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { StyleSheet, View, Text, ActivityIndicator } from 'react-native';
+import { StyleSheet, View, Text, ActivityIndicator, Linking, AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
@@ -17,6 +17,7 @@ import { ProfileScreen } from './src/screens/ProfileScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { AssistantScreen } from './src/screens/AssistantScreen';
 import { AddExpenseModal } from './src/components/AddExpenseModal';
+import { AddTaskModal } from './src/components/AddTaskModal';
 import { BottomNavigation, type NavTab } from './src/components/BottomNavigation';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { Task } from './src/types/task';
@@ -27,8 +28,10 @@ import { Profile } from './src/types/profile';
 import { Expense, BudgetConfig } from './src/types/expense';
 import { SavingsJar } from './src/types/savings';
 import { Habit } from './src/types/habit';
+import { DailyRoutineState, RoutineItem } from './src/types/routine';
 import { INITIAL_SAMPLE_PROFILE } from './src/data/sampleProfile';
 import { INITIAL_SAMPLE_BUDGET } from './src/data/sampleExpenses';
+import { INITIAL_DAILY_ROUTINE, sortRoutineItems } from './src/data/sampleRoutine';
 import {
   loadTasks,
   saveTasks,
@@ -50,12 +53,16 @@ import {
   saveHabits,
   loadScratchpad,
   saveScratchpad,
+  loadDailyRoutine,
+  saveDailyRoutine,
 } from './src/services/storageService';
 import {
   initNotifications,
   scheduleReminderNotification,
   cancelReminderNotification,
+  syncRoutineNotifications,
 } from './src/services/notificationService';
+import { refreshAllWidgets } from './src/widgets/widgetUpdater';
 import { SPACING } from './src/constants/theme';
 import { getLocalDateString, getLocalMonthString } from './src/utils/dateUtils';
 
@@ -70,6 +77,8 @@ function MainApp() {
   const [assistantInitialQuery, setAssistantInitialQuery] = useState<string | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
   const [isQuickExpenseModalOpen, setIsQuickExpenseModalOpen] = useState(false);
+  const [isQuickTaskModalOpen, setIsQuickTaskModalOpen] = useState(false);
+  const [remindersSection, setRemindersSection] = useState<'routine' | 'reminders'>('routine');
 
   // App-level state
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -78,12 +87,13 @@ function MainApp() {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [profile, setProfile] = useState<Profile>(INITIAL_SAMPLE_PROFILE);
 
-  // Finance & Life Hub state
+  // Finance & Life Hub & Routine state
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [budget, setBudget] = useState<BudgetConfig>(INITIAL_SAMPLE_BUDGET);
   const [savingsJars, setSavingsJars] = useState<SavingsJar[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [scratchpad, setScratchpad] = useState<string>('');
+  const [routineState, setRoutineState] = useState<DailyRoutineState>(INITIAL_DAILY_ROUTINE);
 
   // Reload all data from storage
   const loadAllData = useCallback(async () => {
@@ -99,6 +109,7 @@ function MainApp() {
         savedSavings,
         savedHabits,
         savedScratchpad,
+        savedRoutine,
       ] = await Promise.all([
         loadTasks(),
         loadPlans(),
@@ -110,6 +121,7 @@ function MainApp() {
         loadSavingsJars(),
         loadHabits(),
         loadScratchpad(),
+        loadDailyRoutine(),
       ]);
 
       setTasks(savedTasks);
@@ -122,6 +134,16 @@ function MainApp() {
       setSavingsJars(savedSavings);
       setHabits(savedHabits);
       setScratchpad(savedScratchpad);
+      setRoutineState(savedRoutine);
+
+      // Sync repeating daily routine alarms and live Android widgets
+      syncRoutineNotifications(savedRoutine)
+        .then((synced) => {
+          setRoutineState(synced);
+          saveDailyRoutine(synced);
+        })
+        .catch(() => {});
+      void refreshAllWidgets();
     } catch (error) {
       console.warn('[App] Error during data loading:', error);
     }
@@ -156,6 +178,44 @@ function MainApp() {
       isMounted = false;
     };
   }, [loadAllData]);
+
+  // Handle widget deep links & foreground widget sync
+  useEffect(() => {
+    const handleDeepLink = (url?: string | null) => {
+      if (!url) return;
+      const normalized = url.toLowerCase();
+      if (normalized.includes('add-expense')) {
+        setIsAssistantOpen(false);
+        setActiveTab('home');
+        setIsQuickExpenseModalOpen(true);
+      } else if (normalized.includes('add-task')) {
+        setIsAssistantOpen(false);
+        setActiveTab('home');
+        setIsQuickTaskModalOpen(true);
+      } else if (normalized.includes('routine')) {
+        setIsAssistantOpen(false);
+        setActiveTab('more');
+        setRemindersSection('routine');
+        setMoreSubScreen('reminders');
+      } else if (normalized.includes('home')) {
+        setIsAssistantOpen(false);
+        setActiveTab('home');
+      }
+    };
+
+    Linking.getInitialURL().then(handleDeepLink).catch(() => {});
+    const urlSub = Linking.addEventListener('url', ({ url }) => handleDeepLink(url));
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void refreshAllWidgets();
+      }
+    });
+
+    return () => {
+      urlSub.remove();
+      appStateSub.remove();
+    };
+  }, []);
 
   // Tab & screen navigation
   const handleTabChange = (tab: NavTab) => {
@@ -662,6 +722,65 @@ function MainApp() {
     saveProfile(updatedProfile);
   };
 
+  // --- Daily Routine Handlers ---
+  const applyRoutineUpdate = (nextState: DailyRoutineState) => {
+    setRoutineState(nextState);
+    saveDailyRoutine(nextState);
+    syncRoutineNotifications(nextState)
+      .then((synced) => {
+        setRoutineState(synced);
+        saveDailyRoutine(synced);
+      })
+      .catch(() => {});
+  };
+
+  const handleToggleRoutineItem = (id: string) => {
+    const nextState: DailyRoutineState = {
+      ...routineState,
+      items: routineState.items.map((item) =>
+        item.id === id ? { ...item, enabled: !item.enabled } : item
+      ),
+    };
+    applyRoutineUpdate(nextState);
+  };
+
+  const handleToggleMasterMute = () => {
+    const nextState: DailyRoutineState = {
+      ...routineState,
+      masterMuted: !routineState.masterMuted,
+    };
+    applyRoutineUpdate(nextState);
+  };
+
+  const handleSaveRoutineItem = (
+    itemData: Omit<RoutineItem, 'id' | 'notificationId'>,
+    existingId?: string
+  ) => {
+    let nextItems: RoutineItem[];
+    if (existingId) {
+      nextItems = routineState.items.map((item) =>
+        item.id === existingId ? { ...item, ...itemData } : item
+      );
+    } else {
+      const newItem: RoutineItem = {
+        ...itemData,
+        id: `routine_${Date.now()}`,
+      };
+      nextItems = [...routineState.items, newItem];
+    }
+    applyRoutineUpdate({
+      ...routineState,
+      items: sortRoutineItems(nextItems),
+    });
+  };
+
+  const handleDeleteRoutineItem = (id: string) => {
+    applyRoutineUpdate({
+      ...routineState,
+      items: routineState.items.filter((item) => item.id !== id),
+    });
+  };
+
   // --- Screen Routing ---
   const renderCurrentScreen = () => {
     if (isAssistantOpen) {
@@ -772,10 +891,16 @@ function MainApp() {
           return (
             <RemindersScreen
               onBack={() => setMoreSubScreen('menu')}
+              initialSection={remindersSection}
               reminders={reminders}
               onSaveReminder={handleSaveReminder}
               onDeleteReminder={handleDeleteReminder}
               onToggleCompleteReminder={handleToggleCompleteReminder}
+              routineState={routineState}
+              onToggleRoutineItem={handleToggleRoutineItem}
+              onToggleMasterMute={handleToggleMasterMute}
+              onSaveRoutineItem={handleSaveRoutineItem}
+              onDeleteRoutineItem={handleDeleteRoutineItem}
             />
           );
         }
@@ -831,6 +956,12 @@ function MainApp() {
               setActiveTab('more');
               setMoreSubScreen('lifehub');
             }}
+            routineState={routineState}
+            onOpenRoutine={() => {
+              setActiveTab('more');
+              setRemindersSection('routine');
+              setMoreSubScreen('reminders');
+            }}
             onOpenWhiteboard={() => {
               setActiveTab('more');
               setMoreSubScreen('whiteboard');
@@ -879,13 +1010,23 @@ function MainApp() {
               {renderCurrentScreen()}
             </View>
 
-            {/* Global Quick Add Expense Modal */}
+            {/* Global Quick Add Expense Modal (Home & Widget Deep Link) */}
             <AddExpenseModal
               visible={isQuickExpenseModalOpen}
               onClose={() => setIsQuickExpenseModalOpen(false)}
               onAddExpense={(data) => {
                 handleAddExpense(data);
                 setIsQuickExpenseModalOpen(false);
+              }}
+            />
+
+            {/* Global Quick Add Task Modal (Widget Deep Link) */}
+            <AddTaskModal
+              visible={isQuickTaskModalOpen}
+              onClose={() => setIsQuickTaskModalOpen(false)}
+              onAddTask={(data) => {
+                handleAddTask(data);
+                setIsQuickTaskModalOpen(false);
               }}
             />
 

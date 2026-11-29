@@ -91,8 +91,8 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
     },
     {
       id: 'reminders',
-      title: 'Reminders',
-      subtitle: 'Scheduled alerts & to-dos',
+      title: 'Routine & Reminders',
+      subtitle: 'Daily routine alarms, alerts & to-dos',
       icon: Bell,
       iconColor: '#ea580c',
       iconBg: isDark ? '#371e11' : '#fff7ed',

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ScrollView, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Header } from '../components/Header';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
@@ -9,6 +9,12 @@ import { HabitStreakCard } from '../components/HabitStreakCard';
 import { Task } from '../types/task';
 import { Habit } from '../types/habit';
 import { Expense } from '../types/expense';
+import { DailyRoutineState } from '../types/routine';
+import {
+  INITIAL_DAILY_ROUTINE,
+  getCurrentAndNextRoutine,
+  formatTime12Hour,
+} from '../data/sampleRoutine';
 import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import {
@@ -16,7 +22,9 @@ import {
   CalendarDays,
   Flame,
   Compass,
-  ArrowRight,
+  Bell,
+  Clock,
+  ChevronRight,
 } from 'lucide-react-native';
 
 interface HomeScreenProps {
@@ -36,6 +44,9 @@ interface HomeScreenProps {
   habits?: Habit[];
   onToggleHabitToday?: (id: string) => void;
   onViewLifeHubPress?: () => void;
+  // Routine integration
+  routineState?: DailyRoutineState;
+  onOpenRoutine?: () => void;
   // Quick tools navigation
   onOpenWhiteboard?: () => void;
   onOpenCalendar?: () => void;
@@ -58,12 +69,27 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   habits = [],
   onToggleHabitToday = () => {},
   onViewLifeHubPress = () => {},
+  routineState = INITIAL_DAILY_ROUTINE,
+  onOpenRoutine = () => {},
   onOpenWhiteboard = () => {},
   onOpenCalendar = () => {},
   onOpenPlans = () => {},
   onViewTasksPress = () => {},
 }) => {
   const { colors, isDark } = useTheme();
+  const [nowTick, setNowTick] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowTick(new Date());
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const { current: currentRoutine, next: nextRoutine } = useMemo(
+    () => getCurrentAndNextRoutine(routineState.items, nowTick),
+    [routineState.items, nowTick]
+  );
 
   return (
     <ScrollView
@@ -81,13 +107,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         onAddTask={onAddTask}
       />
 
-      {/* 3. Quick Tools Row (Whiteboard, Calendar, Life Hub, Plans) */}
+      {/* 3. Quick Tools Row (Routine, Whiteboard, Calendar, Life Hub, Plans) */}
       <View style={styles.quickToolsContainer}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.quickToolsScroll}
         >
+          {/* Routine */}
+          <TouchableOpacity
+            activeOpacity={0.7}
+            style={[
+              styles.toolChip,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+            onPress={onOpenRoutine}
+            accessibilityRole="button"
+            accessibilityLabel="Open Daily Routine"
+          >
+            <View style={[styles.toolIconWrap, { backgroundColor: isDark ? '#372810' : '#fef3c7' }]}>
+              <Bell size={15} color="#d97706" />
+            </View>
+            <Text style={[styles.toolChipText, { color: colors.textPrimary }]}>
+              Routine
+            </Text>
+          </TouchableOpacity>
+
           {/* Whiteboard */}
           <TouchableOpacity
             activeOpacity={0.7}
@@ -166,6 +211,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </ScrollView>
       </View>
 
+      {/* 3b. Compact Now / Up Next Routine Status Pill */}
+      {(currentRoutine || nextRoutine) && (
+        <TouchableOpacity
+          activeOpacity={0.75}
+          style={[
+            styles.routineBanner,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          onPress={onOpenRoutine}
+          accessibilityRole="button"
+          accessibilityLabel="View daily routine schedule"
+        >
+          <View
+            style={[
+              styles.routineBadge,
+              { backgroundColor: isDark ? '#372810' : '#fef3c7' },
+            ]}
+          >
+            <Clock size={12} color="#d97706" />
+            <Text style={styles.routineBadgeText}>
+              {currentRoutine ? 'NOW' : 'UP NEXT'}
+            </Text>
+          </View>
+
+          <View style={styles.routineBannerTextWrap}>
+            <Text style={[styles.routineBannerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+              {currentRoutine
+                ? `${currentRoutine.title} (${currentRoutine.timeRangeLabel})`
+                : nextRoutine
+                ? `${nextRoutine.title} · ${formatTime12Hour(nextRoutine.startHour, nextRoutine.startMinute)}`
+                : ''}
+            </Text>
+            {currentRoutine && nextRoutine ? (
+              <Text style={[styles.routineBannerNext, { color: colors.textSecondary }]} numberOfLines={1}>
+                Up Next: {formatTime12Hour(nextRoutine.startHour, nextRoutine.startMinute)} · {nextRoutine.title}
+              </Text>
+            ) : null}
+          </View>
+
+          <ChevronRight size={16} color={colors.textTertiary} />
+        </TouchableOpacity>
+      )}
+
       {/* 4. Today's Finances (Spend & Monthly Budget) */}
       <TodayFinanceCard
         todaySpent={todaySpent}
@@ -238,5 +326,40 @@ const styles = StyleSheet.create({
   toolChipText: {
     fontSize: 12.5,
     fontWeight: '700',
+  },
+  routineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
+    gap: SPACING.sm + 2,
+  },
+  routineBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  routineBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#d97706',
+    letterSpacing: 0.5,
+  },
+  routineBannerTextWrap: {
+    flex: 1,
+    gap: 1,
+  },
+  routineBannerTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  routineBannerNext: {
+    fontSize: 11.5,
+    fontWeight: '500',
   },
 });
